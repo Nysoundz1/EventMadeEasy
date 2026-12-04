@@ -232,8 +232,40 @@ export default async function HomePage() {
           </div>
         </section>
 
+        {/* Find Events You'll Love */}
+        <section className="border-t border-slate-200 bg-white py-16 sm:py-20">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="max-w-3xl">
+              <h2 className="text-2xl font-bold tracking-tight text-[#2568A8] sm:text-3xl">
+                Find Events You&apos;ll Love
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base">
+                Discover events that match your interests—whether it&apos;s a
+                conference, corporate summit, workshop, or worship gathering.
+                With EventWithNexGenDS, finding and attending exciting events is
+                just a few clicks away.
+              </p>
+
+              <div className="mt-7 flex flex-wrap items-center gap-4">
+                <Link
+                  href="/events"
+                  className="inline-flex items-center justify-center rounded-lg bg-[#2568A8] px-6 py-3 text-xs font-semibold uppercase tracking-wider text-white transition hover:bg-[#1e558c]"
+                >
+                  Upcoming Events
+                </Link>
+                <Link
+                  href="/#contact"
+                  className="inline-flex items-center justify-center px-3 py-3 text-xs font-semibold uppercase tracking-wider text-[#2568A8] transition hover:text-slate-900"
+                >
+                  Contact Us
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
+
         {/* Bottom CTA */}
-        <section className="border-t border-slate-200 bg-white py-14">
+        <section className="border-t border-slate-200 bg-slate-50 py-14">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="flex flex-col justify-between gap-6 rounded-2xl bg-indigo-950 px-6 py-10 text-white sm:px-10 lg:flex-row lg:items-center">
               <div className="max-w-xl">
