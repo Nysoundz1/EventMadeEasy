@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { EventBannerArtwork } from "@/components/EventBannerArtwork";
 import { Footer } from "@/components/Footer";
+import { KeyFeaturesShowcase } from "@/components/KeyFeaturesShowcase";
 import { Navbar } from "@/components/Navbar";
 import { getPublicEvents } from "@/lib/data";
 import { formatEventDateRange } from "@/lib/utils";
@@ -81,6 +82,9 @@ export default async function HomePage() {
             </div>
           </div>
         </section>
+
+        {/* Key Features Showcase */}
+        <KeyFeaturesShowcase />
 
         {/* Why Choose EventWithNexGenDS */}
         <section id="why-choose" className="border-b border-slate-200 bg-white py-16 sm:py-20">
