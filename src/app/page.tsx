@@ -52,15 +52,19 @@ export default async function HomePage() {
 
       <main className="flex-1">
         {/* Hero */}
-        <section className="border-b border-slate-200 bg-white">
-          <div className="mx-auto max-w-4xl px-4 py-16 text-center sm:px-6 sm:py-24 lg:px-8">
-            <p className="text-xs font-semibold uppercase tracking-wider text-indigo-700">
+        <section className="relative overflow-hidden border-b border-slate-200 bg-gradient-to-br from-[#0F172A] via-[#173668] to-[#2568A8] text-white">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(56,189,248,0.18),transparent_65%)]"
+          />
+          <div className="relative mx-auto max-w-4xl px-4 py-16 text-center sm:px-6 sm:py-24 lg:px-8">
+            <p className="text-xs font-semibold uppercase tracking-wider text-sky-300">
               Event Execution Hardware &amp; Software
             </p>
-            <h1 className="mt-3 text-3xl font-bold tracking-tight text-slate-900 sm:text-5xl sm:leading-[1.12]">
+            <h1 className="mt-3 text-3xl font-bold tracking-tight text-white sm:text-5xl sm:leading-[1.12]">
               Smart Check-In, SMS &amp; Reporting for Every Event
             </h1>
-            <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg">
+            <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-slate-200 sm:text-lg">
               Replace paper queues with mounted registration kiosks, instant
               welcome SMS alerts, live attendance tracking, and clear
               post-event reports.
@@ -68,14 +72,14 @@ export default async function HomePage() {
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <Link
                 href="/book"
-                className="inline-flex items-center gap-2 rounded-lg bg-indigo-950 px-6 py-3 text-sm font-semibold text-white transition hover:bg-indigo-900"
+                className="inline-flex items-center gap-2 rounded-lg bg-white px-6 py-3 text-sm font-semibold text-slate-900 transition hover:bg-sky-50"
               >
                 Book Our Package
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
                 href="/events"
-                className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-6 py-3 text-sm font-semibold text-slate-800 transition hover:bg-slate-50"
+                className="inline-flex items-center gap-2 rounded-lg border border-white/25 bg-white/10 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/15"
               >
                 Browse Events
               </Link>
