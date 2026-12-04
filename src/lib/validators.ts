@@ -162,3 +162,7 @@ export const bootstrapAdminSchema = z.object({
     .min(6, "Password must be at least 6 characters.")
     .max(128),
 });
+
+export const createTeamMemberSchema = bootstrapAdminSchema.extend({
+  role: userRoleSchema,
+});
