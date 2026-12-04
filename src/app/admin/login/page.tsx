@@ -13,7 +13,7 @@ function extractProjectRef(url?: string): string | null {
 export default async function AdminLoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ setup?: string; error?: string; next?: string }>;
+  searchParams: Promise<{ error?: string; next?: string }>;
 }) {
   const params = await searchParams;
   const configured = isSupabaseConfigured();
@@ -40,7 +40,6 @@ export default async function AdminLoginPage({
       serviceKeyConfigured={serviceKeyConfigured}
       needsFirstAdmin={needsFirstAdmin}
       projectRef={projectRef}
-      setupMissing={params.setup === "missing"}
       unauthorizedError={params.error === "unauthorized"}
       nextPath={params.next || "/admin"}
     />

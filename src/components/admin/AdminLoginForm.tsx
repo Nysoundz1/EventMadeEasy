@@ -23,7 +23,6 @@ export function AdminLoginForm({
   serviceKeyConfigured,
   needsFirstAdmin,
   projectRef,
-  setupMissing,
   unauthorizedError,
   nextPath,
 }: {
@@ -31,7 +30,6 @@ export function AdminLoginForm({
   serviceKeyConfigured: boolean;
   needsFirstAdmin: boolean;
   projectRef: string | null;
-  setupMissing: boolean;
   unauthorizedError: boolean;
   nextPath: string;
 }) {
@@ -166,17 +164,23 @@ export function AdminLoginForm({
             </div>
           </div>
 
-          {(!configured || setupMissing) && (
+          {!configured && (
             <div className="mt-5 space-y-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-950">
               <div className="flex items-center gap-2 font-bold">
                 <AlertTriangle className="h-4 w-4 text-amber-600" />
                 Supabase Setup Required
               </div>
               <p className="leading-relaxed">
-                Copy <code className="font-mono">.env.example</code> to{" "}
-                <code className="font-mono">.env.local</code>, add your Supabase
-                project keys, and run the SQL scripts in{" "}
-                <code className="font-mono">supabase/</code>:
+                <strong>Local dev:</strong> Copy{" "}
+                <code className="font-mono">.env.example</code> to{" "}
+                <code className="font-mono">.env.local</code> and restart{" "}
+                <code className="font-mono">npm run dev</code>.{" "}
+                <strong>Deployed site (Vercel / Netlify):</strong> Add{" "}
+                <code className="font-mono">NEXT_PUBLIC_SUPABASE_URL</code>,{" "}
+                <code className="font-mono">NEXT_PUBLIC_SUPABASE_ANON_KEY</code>,
+                and{" "}
+                <code className="font-mono">SUPABASE_SERVICE_ROLE_KEY</code> in
+                Project Settings &rarr; Environment Variables, then redeploy.
               </p>
               <div className="rounded-xl bg-amber-100/80 p-2.5 font-mono text-[11px] leading-relaxed">
                 <div className="flex items-center gap-1.5 font-semibold">
@@ -289,7 +293,7 @@ export function AdminLoginForm({
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@eventmadeeasy.com"
+                  placeholder="admin@madeevent.com"
                   className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none"
                 />
               </div>
@@ -341,7 +345,7 @@ export function AdminLoginForm({
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@eventmadeeasy.com"
+                  placeholder="admin@madeevent.com"
                   className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none"
                 />
               </div>
