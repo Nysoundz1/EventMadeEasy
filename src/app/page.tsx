@@ -145,7 +145,7 @@ export default async function HomePage() {
               </h1>
 
               <p className="max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg">
-                Eliminate paper queues and manual headcounts. EventMadeEasy
+                Eliminate paper queues and manual headcounts. EventWithNexGenDS
                 provides mounted registration tablets, instant Ghana-ready SMS
                 welcomes, real-time attendee tracking, and executive post-event
                 reports in one seamless package.
@@ -304,7 +304,7 @@ export default async function HomePage() {
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="mx-auto max-w-2xl text-center">
               <span className="inline-block rounded-full bg-indigo-50 px-3.5 py-1 text-xs font-semibold text-indigo-800">
-                The Complete EventMadeEasy Package
+                The Complete EventWithNexGenDS Package
               </span>
               <h2 className="mt-3 text-3xl font-bold tracking-tight text-indigo-950 sm:text-4xl">
                 Six Essential Deliverables in One Unified System
@@ -352,7 +352,7 @@ export default async function HomePage() {
           </div>
         </section>
 
-        {/* Why Choose EventMadeEasy */}
+        {/* Why Choose EventWithNexGenDS */}
         <section className="border-y border-slate-200 bg-slate-50 py-20">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
@@ -361,7 +361,7 @@ export default async function HomePage() {
                   Built for High-Stakes Event Days
                 </span>
                 <h2 className="mt-2 text-3xl font-bold tracking-tight text-indigo-950">
-                  Why Organizations Choose EventMadeEasy
+                  Why Organizations Choose EventWithNexGenDS
                 </h2>
               </div>
               <Link

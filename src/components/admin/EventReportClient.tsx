@@ -17,7 +17,6 @@ import {
 import {
   Building2,
   Calendar,
-  CalendarCheck2,
   CheckCircle2,
   MapPin,
   MessageSquareText,
@@ -27,6 +26,7 @@ import {
   Users,
   UserX,
 } from "lucide-react";
+import { BrandLogo } from "@/components/BrandLogo";
 import { formatEventDateRange, formatTimeOnly } from "@/lib/utils";
 import type { EventRecord, Participant } from "@/types/database";
 
@@ -98,18 +98,11 @@ export function EventReportClient({
       {/* Print-Only Branded Client Header */}
       <div className="print-only mb-6 border-b-2 border-indigo-950 pb-4">
         <div className="flex items-start justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-950 text-white">
-              <CalendarCheck2 className="h-5 w-5 text-emerald-400" />
-            </div>
-            <div>
-              <p className="text-base font-extrabold text-indigo-950">
-                EventMadeEasy
-              </p>
-              <p className="text-xs text-slate-500">
-                Post-Event Attendance &amp; Execution Report
-              </p>
-            </div>
+          <div>
+            <BrandLogo
+              variant="light"
+              subtitle="Post-Event Attendance & Execution Report"
+            />
           </div>
           <div className="text-right text-xs text-slate-500">
             <p className="font-semibold text-slate-800">
@@ -458,8 +451,8 @@ export function EventReportClient({
 
       {/* Print-Only Footer */}
       <div className="print-only mt-8 border-t border-slate-200 pt-3 text-center text-[11px] text-slate-400">
-        Report powered by EventMadeEasy &bull; Smart Onsite Event Execution &amp;
-        Attendance Intelligence
+        Report powered by EventWithNexGenDS &bull; NextGen Digital Solutions &bull;
+        Smart Onsite Event Execution &amp; Attendance Intelligence
       </div>
     </div>
   );

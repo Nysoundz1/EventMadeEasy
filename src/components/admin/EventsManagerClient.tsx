@@ -91,13 +91,13 @@ export function EventsManagerClient({
   const [uploadingBanner, setUploadingBanner] = useState(false);
   const [kioskPin, setKioskPin] = useState("2026");
   const [registrationSmsTemplate, setRegistrationSmsTemplate] = useState(
-    "Hi {name}, you are registered for {event_name}! Ticket: {ticket_code}. Show this at check-in. - EventMadeEasy"
+    "Hi {name}, you are registered for {event_name}! Ticket: {ticket_code}. Show this at check-in. - EventWithNexGenDS"
   );
   const [welcomeSmsTemplate, setWelcomeSmsTemplate] = useState(
-    "Welcome {name}! You are checked in for {event_name}. Enjoy the event! - EventMadeEasy"
+    "Welcome {name}! You are checked in for {event_name}. Enjoy the event! - EventWithNexGenDS"
   );
   const [thankYouSmsTemplate, setThankYouSmsTemplate] = useState(
-    "Thank you {name} for attending {event_name}! We appreciate your presence. - EventMadeEasy"
+    "Thank you {name} for attending {event_name}! We appreciate your presence. - EventWithNexGenDS"
   );
 
   function openCreateModal() {
@@ -120,13 +120,13 @@ export function EventsManagerClient({
     setBannerUrl("");
     setKioskPin(String(Math.floor(1000 + Math.random() * 9000)));
     setRegistrationSmsTemplate(
-      "Hi {name}, you are registered for {event_name}! Ticket: {ticket_code}. Show this at check-in. - EventMadeEasy"
+      "Hi {name}, you are registered for {event_name}! Ticket: {ticket_code}. Show this at check-in. - EventWithNexGenDS"
     );
     setWelcomeSmsTemplate(
-      "Welcome {name}! You are checked in for {event_name}. Enjoy the event! - EventMadeEasy"
+      "Welcome {name}! You are checked in for {event_name}. Enjoy the event! - EventWithNexGenDS"
     );
     setThankYouSmsTemplate(
-      "Thank you {name} for attending {event_name}! We appreciate your presence. - EventMadeEasy"
+      "Thank you {name} for attending {event_name}! We appreciate your presence. - EventWithNexGenDS"
     );
     setModalOpen(true);
   }

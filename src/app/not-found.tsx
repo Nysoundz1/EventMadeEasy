@@ -1,12 +1,10 @@
 import Link from "next/link";
-import { CalendarCheck2 } from "lucide-react";
+import { BrandLogo } from "@/components/BrandLogo";
 
 export default function NotFoundPage() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4 text-center">
-      <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-950 text-white shadow-sm">
-        <CalendarCheck2 className="h-7 w-7 text-emerald-400" />
-      </div>
+      <BrandLogo variant="light" />
       <h1 className="mt-5 text-3xl font-bold tracking-tight text-indigo-950">
         Page Not Found
       </h1>

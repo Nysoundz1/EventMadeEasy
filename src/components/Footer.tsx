@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { CalendarCheck2, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
+import { Mail, MapPin, MessageCircle, Phone } from "lucide-react";
+import { BrandLogo } from "@/components/BrandLogo";
 import { getPublicContactInfo } from "@/lib/env";
 import { buildWhatsAppUrl } from "@/lib/utils";
 
@@ -7,7 +8,7 @@ export function Footer() {
   const contact = getPublicContactInfo();
   const whatsappHref = buildWhatsAppUrl(
     contact.whatsappNumber,
-    "Hello EventMadeEasy! I would like to learn more about your onsite event management package."
+    "Hello EventWithNexGenDS! I would like to learn more about your onsite event management package."
   );
 
   return (
@@ -18,13 +19,8 @@ export function Footer() {
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-4">
-            <Link href="/" className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 text-white">
-                <CalendarCheck2 className="h-5 w-5 text-emerald-400" />
-              </div>
-              <span className="text-lg font-bold tracking-tight text-white">
-                EventMadeEasy
-              </span>
+            <Link href="/" className="inline-flex items-center">
+              <BrandLogo variant="dark" />
             </Link>
             <p className="text-sm leading-relaxed text-slate-300/90">
               End-to-end onsite guest registration, tablet check-in hardware,
@@ -107,7 +103,7 @@ export function Footer() {
 
         <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-8 text-xs text-slate-400 sm:flex-row">
           <p>
-            &copy; {new Date().getFullYear()} EventMadeEasy. All rights reserved.{" "}
+            &copy; {new Date().getFullYear()} EventWithNexGenDS. All rights reserved.{" "}
             <span className="text-slate-500">&bull;</span> Powered by{" "}
             <span className="font-semibold text-slate-200">
               NextGen Digital Solutions

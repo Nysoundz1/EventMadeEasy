@@ -77,7 +77,7 @@ export async function POST(request: Request) {
 
   const { whatsappNumber } = getPublicContactInfo();
   const summaryLines = [
-    `Hello EventMadeEasy! I just submitted a service booking inquiry.`,
+    `Hello EventWithNexGenDS! I just submitted a service booking inquiry.`,
     `Ref: ${referenceCode}`,
     `Name: ${parsed.data.clientName}${parsed.data.organization ? ` (${parsed.data.organization})` : ""}`,
     `Event Type: ${parsed.data.eventType}`,

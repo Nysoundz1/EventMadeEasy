@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Events Directory",
   description:
-    "Browse upcoming conferences, corporate summits, workshops, and congregational gatherings powered by EventMadeEasy.",
+    "Browse upcoming conferences, corporate summits, workshops, and congregational gatherings powered by EventWithNexGenDS.",
 };
 
 export default async function EventsPage() {

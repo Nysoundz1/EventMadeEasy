@@ -452,7 +452,7 @@ export function KioskShell({
           <div className="min-w-0">
             <div className="flex items-center gap-2 text-xs font-semibold text-emerald-400">
               <Tablet className="h-4 w-4" />
-              <span>EventMadeEasy Kiosk</span>
+              <span>EventWithNexGenDS Kiosk</span>
               <span className="text-slate-500">&bull;</span>
               <span className="truncate text-slate-300">
                 {formatEventDateRange(event.start_date, event.end_date)}

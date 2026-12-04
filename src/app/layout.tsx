@@ -4,8 +4,8 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "EventMadeEasy | Smart Event Hosting & Onsite Attendance Platform",
-    template: "%s | EventMadeEasy",
+    default: "EventWithNexGenDS | Smart Event Hosting & Onsite Attendance Platform",
+    template: "%s | EventWithNexGenDS",
   },
   description:
     "Smart onsite registration, instant SMS notifications, mounted tablet kiosks, live participant databases, executive event reports, and post-event thank-you messaging.",

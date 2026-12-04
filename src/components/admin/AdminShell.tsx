@@ -5,7 +5,6 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import {
   BookOpenCheck,
-  CalendarCheck2,
   CalendarDays,
   ExternalLink,
   LayoutDashboard,
@@ -16,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { BrandLogo } from "@/components/BrandLogo";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import type { Profile } from "@/types/database";
@@ -77,18 +77,8 @@ export function AdminShell({
   const SidebarContent = (
     <div className="flex h-full flex-col justify-between bg-indigo-950 p-5 text-white">
       <div>
-        <Link href="/admin" className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10">
-            <CalendarCheck2 className="h-5 w-5 text-emerald-400" />
-          </div>
-          <div>
-            <span className="block text-base font-bold tracking-tight">
-              EventMadeEasy
-            </span>
-            <span className="block text-[11px] font-medium text-indigo-300">
-              Operations Console
-            </span>
-          </div>
+        <Link href="/admin" className="inline-flex items-center">
+          <BrandLogo variant="dark" subtitle="Operations Console" compact />
         </Link>
 
         <nav className="mt-8 space-y-1.5">
@@ -195,7 +185,7 @@ export function AdminShell({
             <Menu className="h-5 w-5" />
           </button>
           <span className="text-sm font-bold text-indigo-950">
-            EventMadeEasy Admin
+            EventWithNexGenDS Admin
           </span>
           <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold uppercase text-indigo-800">
             {profile.role}

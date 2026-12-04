@@ -6,7 +6,6 @@ import { useState } from "react";
 import {
   AlertTriangle,
   ArrowLeft,
-  CalendarCheck2,
   ExternalLink,
   KeyRound,
   Loader2,
@@ -16,6 +15,7 @@ import {
   UserPlus,
 } from "lucide-react";
 import { toast } from "sonner";
+import { BrandLogo } from "@/components/BrandLogo";
 import { createClient } from "@/lib/supabase/client";
 
 export function AdminLoginForm({
@@ -71,7 +71,7 @@ export function AdminLoginForm({
         return;
       }
 
-      toast.success("Signed in to EventMadeEasy Admin!");
+      toast.success("Signed in to EventWithNexGenDS Admin!");
       router.push(nextPath || "/admin");
       router.refresh();
     } catch {
@@ -152,10 +152,8 @@ export function AdminLoginForm({
         </Link>
 
         <div className="rounded-3xl border border-slate-200 bg-white p-8 shadow-xl shadow-indigo-950/5">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-950 text-white">
-              <CalendarCheck2 className="h-6 w-6 text-emerald-400" />
-            </div>
+          <div className="space-y-3">
+            <BrandLogo variant="light" compact />
             <div>
               <h1 className="text-xl font-bold text-indigo-950">
                 Admin &amp; Staff Portal
@@ -163,7 +161,7 @@ export function AdminLoginForm({
               <p className="text-xs text-slate-500">
                 {mode === "bootstrap"
                   ? "One-time setup for your first Admin account"
-                  : "Sign in with your EventMadeEasy team account"}
+                  : "Sign in with your EventWithNexGenDS team account"}
               </p>
             </div>
           </div>

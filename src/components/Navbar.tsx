@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { CalendarCheck2, Menu, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
+import { BrandLogo } from "@/components/BrandLogo";
 import { cn } from "@/lib/utils";
 
 const NAV_LINKS = [
@@ -21,18 +22,8 @@ export function Navbar() {
   return (
     <header className="no-print sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <Link href="/" className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-950 text-white shadow-sm">
-            <CalendarCheck2 className="h-5 w-5 text-emerald-400" />
-          </div>
-          <div className="leading-tight">
-            <span className="block text-base font-bold tracking-tight text-indigo-950">
-              EventMadeEasy
-            </span>
-            <span className="hidden text-[11px] font-medium text-slate-500 sm:block">
-              Smart Onsite Execution
-            </span>
-          </div>
+        <Link href="/" className="flex items-center">
+          <BrandLogo variant="light" subtitle="Smart Onsite Execution" />
         </Link>
 
         <nav className="hidden items-center gap-7 md:flex">

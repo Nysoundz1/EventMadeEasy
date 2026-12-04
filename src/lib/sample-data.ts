@@ -32,7 +32,7 @@ export const SAMPLE_PUBLIC_EVENTS: PublicEvent[] = [
     title: "Ghana FinTech & Enterprise Summit 2026",
     category: "Conference",
     description:
-      "West Africa's premier gathering for payment innovators, banking executives, compliance leaders, and enterprise founders. Featuring keynote fireside chats, regulatory panels, and high-throughput digital check-in powered by EventMadeEasy.",
+      "West Africa's premier gathering for payment innovators, banking executives, compliance leaders, and enterprise founders. Featuring keynote fireside chats, regulatory panels, and high-throughput digital check-in powered by EventWithNexGenDS.",
     venue: "Kempinski Hotel Gold Coast City, Accra",
     start_date: startOfToday.toISOString(),
     end_date: endOfToday.toISOString(),

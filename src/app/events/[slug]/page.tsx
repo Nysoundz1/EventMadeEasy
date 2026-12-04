@@ -117,7 +117,7 @@ export default async function EventDetailPage({
                     </h2>
                     <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-slate-600 sm:text-base">
                       {event.description ||
-                        "Join us for an organized, high-impact gathering powered by EventMadeEasy digital check-in."}
+                        "Join us for an organized, high-impact gathering powered by EventWithNexGenDS digital check-in."}
                     </p>
                   </div>
                 </div>
