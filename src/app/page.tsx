@@ -1,11 +1,15 @@
 import Link from "next/link";
 import {
   ArrowRight,
+  AudioLines,
   BarChart3,
   ClipboardList,
   Database,
+  Globe,
+  Headset,
   MessageSquareHeart,
   MessageSquareText,
+  Speech,
   Tablet,
 } from "lucide-react";
 import { EventBannerArtwork } from "@/components/EventBannerArtwork";
@@ -52,6 +56,33 @@ const CORE_PACKAGE = [
     description:
       "Targeted bulk appreciation messages with personalization and delivery tracking.",
     icon: MessageSquareHeart,
+  },
+];
+
+const WHY_CHOOSE_ITEMS = [
+  {
+    title: "User-Friendly",
+    description:
+      "Designed for organizers, ushers, and attendees of all technical skill levels.",
+    icon: Globe,
+  },
+  {
+    title: "Flexible Solutions",
+    description:
+      "Perfect for events of all sizes, from executive workshops to large conferences.",
+    icon: Speech,
+  },
+  {
+    title: "Scalable Features",
+    description:
+      "Grow seamlessly as your events, tablet stands, and audience attendance expand.",
+    icon: AudioLines,
+  },
+  {
+    title: "Reliable Support",
+    description:
+      "Our dedicated onsite team is here to ensure smooth check-in every step of the way.",
+    icon: Headset,
   },
 ];
 
@@ -136,8 +167,48 @@ export default async function HomePage() {
           </div>
         </section>
 
+        {/* Why Choose EventWithNexGenDS */}
+        <section className="border-b border-slate-200 bg-white py-16 sm:py-20">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="max-w-3xl">
+              <h2 className="text-2xl font-bold tracking-tight text-[#2568A8] sm:text-3xl">
+                Why Choose EventWithNexGenDS
+              </h2>
+              <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
+                From planning to execution, EventWithNexGenDS empowers organizers
+                to create unforgettable experiences. Whether it&apos;s a
+                corporate conference, church convocation, or networking summit,
+                our tools make your events more successful than ever.
+              </p>
+            </div>
+
+            <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {WHY_CHOOSE_ITEMS.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <div
+                    key={item.title}
+                    className="rounded-xl border border-slate-200 bg-white p-6"
+                  >
+                    <Icon
+                      className="h-7 w-7 text-sky-500"
+                      strokeWidth={1.75}
+                    />
+                    <h3 className="mt-5 text-base font-bold text-slate-900">
+                      {item.title}
+                    </h3>
+                    <p className="mt-2 text-xs leading-relaxed text-slate-500">
+                      {item.description}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
         {/* Upcoming & Live Events */}
-        <section className="bg-white py-16 sm:py-20">
+        <section className="bg-slate-50 py-16 sm:py-20">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
               <div>
@@ -162,7 +233,7 @@ export default async function HomePage() {
             </div>
 
             {featuredEvents.length === 0 ? (
-              <div className="mt-10 rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-6 py-12 text-center">
+              <div className="mt-10 rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
                 <p className="text-base font-semibold text-slate-800">
                   No published events right now
                 </p>
@@ -265,7 +336,7 @@ export default async function HomePage() {
         </section>
 
         {/* Bottom CTA */}
-        <section className="border-t border-slate-200 bg-slate-50 py-14">
+        <section className="border-t border-slate-200 bg-white py-14">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="flex flex-col justify-between gap-6 rounded-2xl bg-indigo-950 px-6 py-10 text-white sm:px-10 lg:flex-row lg:items-center">
               <div className="max-w-xl">
