@@ -220,7 +220,7 @@ export default async function HomePage() {
                         >
                           {event.status === "completed"
                             ? "View Details"
-                            : "Register & Get QR Pass"}
+                            : "Register"}
                           <ArrowRight className="h-4 w-4" />
                         </Link>
                       </div>

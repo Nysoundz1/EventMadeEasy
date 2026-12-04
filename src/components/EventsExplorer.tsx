@@ -147,11 +147,11 @@ export function EventsExplorer({ events }: { events: PublicEvent[] }) {
                   <div className="mt-6 border-t border-slate-100 pt-4">
                     <Link
                       href={`/events/${event.slug}`}
-                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-950 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-900"
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-950 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-900"
                     >
                       {event.status === "completed"
                         ? "View Event Details"
-                        : "Register Online"}
+                        : "Register"}
                       <ArrowRight className="h-4 w-4" />
                     </Link>
                   </div>
