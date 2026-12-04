@@ -101,19 +101,19 @@ export function EventsExplorer({ events }: { events: PublicEvent[] }) {
             return (
               <article
                 key={event.id}
-                className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+                className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:border-slate-300"
               >
                 <EventBannerArtwork
                   title={event.title}
                   category={event.category}
                   bannerUrl={event.banner_url}
-                  className="h-52 sm:h-56"
+                  className="h-48"
                 />
                 <div className="flex flex-1 flex-col justify-between p-6">
                   <div>
                     <div className="flex items-center justify-between gap-2">
                       <span
-                        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                        className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                           event.status === "live"
                             ? "bg-emerald-50 text-emerald-700"
                             : event.status === "upcoming"
@@ -121,11 +121,8 @@ export function EventsExplorer({ events }: { events: PublicEvent[] }) {
                               : "bg-slate-100 text-slate-600"
                         }`}
                       >
-                        {event.status === "live" && (
-                          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
-                        )}
                         {event.status === "live"
-                          ? "Live Now"
+                          ? "Live"
                           : event.status === "upcoming"
                             ? "Upcoming"
                             : "Completed"}

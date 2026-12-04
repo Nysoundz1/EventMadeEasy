@@ -16,8 +16,7 @@ export async function POST(request: Request) {
   if (!isSupabaseConfigured() || !hasServiceRoleKey()) {
     return NextResponse.json(
       {
-        error:
-          "Supabase URL and Service Role Key must be configured in .env.local to unlock Tablet Kiosk mode.",
+        error: "Tablet Kiosk authentication requires full server configuration.",
       },
       { status: 503 }
     );

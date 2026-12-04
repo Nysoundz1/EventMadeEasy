@@ -20,8 +20,7 @@ export async function POST(request: Request) {
   if (!hasServiceRoleKey()) {
     return NextResponse.json(
       {
-        error:
-          "SUPABASE_SERVICE_ROLE_KEY is required in .env.local to upload event images.",
+        error: "Image uploads require server-side storage configuration.",
       },
       { status: 503 }
     );

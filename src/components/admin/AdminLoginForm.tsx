@@ -6,12 +6,9 @@ import { useState } from "react";
 import {
   AlertTriangle,
   ArrowLeft,
-  ExternalLink,
-  KeyRound,
   Loader2,
   Lock,
   LogOut,
-  Terminal,
   UserPlus,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -22,14 +19,12 @@ export function AdminLoginForm({
   configured,
   serviceKeyConfigured,
   needsFirstAdmin,
-  projectRef,
   unauthorizedError,
   nextPath,
 }: {
   configured: boolean;
   serviceKeyConfigured: boolean;
   needsFirstAdmin: boolean;
-  projectRef: string | null;
   unauthorizedError: boolean;
   nextPath: string;
 }) {
@@ -46,10 +41,6 @@ export function AdminLoginForm({
       ? "Your signed-in account does not have an authorized admin, staff, or organizer profile."
       : null
   );
-
-  const dashboardApiUrl = projectRef
-    ? `https://supabase.com/dashboard/project/${projectRef}/settings/api-keys`
-    : "https://supabase.com/dashboard";
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -149,11 +140,11 @@ export function AdminLoginForm({
           Back to Public Website
         </Link>
 
-        <div className="rounded-3xl border border-slate-200 bg-white p-8 shadow-xl shadow-indigo-950/5">
+        <div className="rounded-2xl border border-slate-200 bg-white p-8">
           <div className="space-y-3">
             <BrandLogo variant="light" compact />
             <div>
-              <h1 className="text-xl font-bold text-indigo-950">
+              <h1 className="text-xl font-bold text-slate-900">
                 Admin &amp; Staff Portal
               </h1>
               <p className="text-xs text-slate-500">
@@ -165,55 +156,28 @@ export function AdminLoginForm({
           </div>
 
           {!configured && (
-            <div className="mt-5 space-y-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-950">
-              <div className="flex items-center gap-2 font-bold">
+            <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-950">
+              <div className="flex items-center gap-2 font-semibold">
                 <AlertTriangle className="h-4 w-4 text-amber-600" />
-                Supabase Setup Required
+                Sign-In Temporarily Unavailable
               </div>
-              <p className="leading-relaxed">
-                <strong>Local dev:</strong> Copy{" "}
-                <code className="font-mono">.env.example</code> to{" "}
-                <code className="font-mono">.env.local</code> and restart{" "}
-                <code className="font-mono">npm run dev</code>.{" "}
-                <strong>Deployed site (Vercel / Netlify):</strong> Add{" "}
-                <code className="font-mono">NEXT_PUBLIC_SUPABASE_URL</code>,{" "}
-                <code className="font-mono">NEXT_PUBLIC_SUPABASE_ANON_KEY</code>,
-                and{" "}
-                <code className="font-mono">SUPABASE_SERVICE_ROLE_KEY</code> in
-                Project Settings &rarr; Environment Variables, then redeploy.
+              <p className="mt-1 leading-relaxed text-amber-900">
+                The database connection is not yet configured for this
+                deployment environment.
               </p>
-              <div className="rounded-xl bg-amber-100/80 p-2.5 font-mono text-[11px] leading-relaxed">
-                <div className="flex items-center gap-1.5 font-semibold">
-                  <Terminal className="h-3.5 w-3.5" />
-                  Admin Bootstrap SQL:
-                </div>
-                UPDATE public.profiles SET role = &apos;admin&apos; WHERE email
-                = &apos;you@example.com&apos;;
-              </div>
             </div>
           )}
 
           {configured && !serviceKeyConfigured && (
-            <div className="mt-5 space-y-2.5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-950">
-              <div className="flex items-center gap-2 font-bold">
-                <KeyRound className="h-4 w-4 text-amber-600" />
-                Service Role Key Needed in .env.local
+            <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-950">
+              <div className="flex items-center gap-2 font-semibold">
+                <AlertTriangle className="h-4 w-4 text-amber-600" />
+                Partial Server Configuration
               </div>
-              <p className="leading-relaxed">
-                Public Supabase URL &amp; key are connected, but{" "}
-                <code className="font-mono">SUPABASE_SERVICE_ROLE_KEY</code> is
-                still needed for one-time Admin bootstrap, Tablet Kiosk, and
-                online registration capacity checks.
+              <p className="mt-1 leading-relaxed text-amber-900">
+                First-time admin provisioning and server management actions
+                require full server credentials.
               </p>
-              <a
-                href={dashboardApiUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 font-semibold text-indigo-800 underline underline-offset-2"
-              >
-                Open Supabase API Keys
-                <ExternalLink className="h-3.5 w-3.5" />
-              </a>
             </div>
           )}
 

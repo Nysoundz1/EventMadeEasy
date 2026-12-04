@@ -14,8 +14,7 @@ export async function POST(request: Request) {
   if (!isSupabaseConfigured()) {
     return NextResponse.json(
       {
-        error:
-          "Database is not configured yet. Add your Supabase keys in .env.local to save booking inquiries.",
+        error: "Booking submissions are temporarily unavailable. Please try again shortly.",
       },
       { status: 503 }
     );

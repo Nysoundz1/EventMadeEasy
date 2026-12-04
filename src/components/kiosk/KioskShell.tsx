@@ -346,7 +346,7 @@ export function KioskShell({
   if (!unlocked) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-indigo-950 p-4 text-white">
-        <div className="w-full max-w-md rounded-3xl border border-white/10 bg-slate-900/90 p-7 shadow-2xl">
+        <div className="w-full max-w-md rounded-2xl border border-white/10 bg-slate-900/95 p-7">
           <div className="flex items-center justify-center gap-2.5 text-emerald-400">
             <Tablet className="h-6 w-6" />
             <span className="text-xs font-bold uppercase tracking-widest">
@@ -526,7 +526,7 @@ export function KioskShell({
         {mode === "walkin" && (
           <div className="mt-6">
             {walkInSuccess ? (
-              <div className="flex min-h-[420px] flex-col items-center justify-center rounded-3xl border-2 border-emerald-400 bg-emerald-600 p-8 text-center text-white shadow-xl">
+              <div className="flex min-h-[420px] flex-col items-center justify-center rounded-2xl border border-emerald-400 bg-emerald-600 p-8 text-center text-white">
                 <div className="flex h-20 w-20 items-center justify-center rounded-full bg-white text-emerald-600 shadow-lg">
                   <CheckCircle2 className="h-12 w-12" />
                 </div>
@@ -558,7 +558,7 @@ export function KioskShell({
                 </button>
               </div>
             ) : (
-              <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+              <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
                   <div>
                     <h2 className="text-xl font-bold text-indigo-950">
@@ -729,7 +729,7 @@ export function KioskShell({
         {/* EXPRESS CHECK-IN MODE */}
         {mode === "express" && (
           <div className="mt-6 space-y-5">
-            <div className="flex flex-col gap-3 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row">
+            <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row">
               <div className="relative flex-1">
                 <Search className="pointer-events-none absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 text-slate-400" />
                 <input
@@ -753,12 +753,12 @@ export function KioskShell({
 
             <div className="space-y-3">
               {loadingState && participants.length === 0 ? (
-                <div className="flex items-center justify-center gap-2 rounded-3xl border border-slate-200 bg-white py-16 text-sm text-slate-500">
+                <div className="flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white py-16 text-sm text-slate-500">
                   <Loader2 className="h-5 w-5 animate-spin text-indigo-600" />
                   Loading attendee list...
                 </div>
               ) : participants.length === 0 ? (
-                <div className="rounded-3xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
+                <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
                   <p className="text-base font-semibold text-slate-800">
                     No matching participants found
                   </p>
@@ -840,7 +840,7 @@ export function KioskShell({
       {/* PIN-Locked Exit Kiosk Modal */}
       {exitModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl">
+          <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-lg">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-bold text-indigo-950">
                 Exit Kiosk Mode

@@ -359,7 +359,7 @@ export function ThankYouMessagingClient({
               Live Handset Preview
             </div>
 
-            <div className="mt-4 rounded-3xl border border-slate-200 bg-slate-900 p-5 text-white">
+            <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-900 p-5 text-white">
               <div className="mb-3 flex items-center justify-between text-[11px] text-slate-400">
                 <span>Sender: EventEasy</span>
                 <span>Sample: {audienceStats.sampleName}</span>

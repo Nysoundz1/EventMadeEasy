@@ -115,7 +115,7 @@ export function PublicRegistrationForm({
 
   if (ticket) {
     return (
-      <div className="rounded-3xl border border-emerald-200 bg-white p-6 shadow-xl shadow-emerald-950/5">
+      <div className="rounded-2xl border border-emerald-200 bg-white p-6">
         <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
           <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
             <CheckCircle2 className="h-6 w-6" />
@@ -195,9 +195,9 @@ export function PublicRegistrationForm({
   }
 
   return (
-    <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xl shadow-indigo-950/5">
+    <div className="rounded-2xl border border-slate-200 bg-white p-6">
       <div className="border-b border-slate-100 pb-4">
-        <h2 className="text-xl font-bold text-indigo-950">
+        <h2 className="text-lg font-bold text-slate-900">
           Online Pre-Registration
         </h2>
         <p className="mt-1 text-xs text-slate-500">
@@ -208,8 +208,8 @@ export function PublicRegistrationForm({
 
       {isSamplePreview && (
         <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-          Preview Mode active — live registrations save to PostgreSQL once
-          Supabase credentials are configured in <code className="font-mono">.env.local</code>.
+          Online registration is temporarily unavailable. Please try again
+          shortly.
         </div>
       )}
 

@@ -97,7 +97,7 @@ export function BookingForm({ isSamplePreview }: { isSamplePreview: boolean }) {
 
   if (confirmation) {
     return (
-      <div className="rounded-3xl border border-emerald-200 bg-white p-8 shadow-xl">
+      <div className="rounded-2xl border border-emerald-200 bg-white p-6 sm:p-8">
         <div className="flex items-center gap-3">
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
             <CheckCircle2 className="h-6 w-6" />
@@ -172,22 +172,22 @@ export function BookingForm({ isSamplePreview }: { isSamplePreview: boolean }) {
   return (
     <form
       onSubmit={handleSubmit}
-      className="space-y-6 rounded-3xl border border-slate-200 bg-white p-6 shadow-xl shadow-indigo-950/5 sm:p-8"
+      className="space-y-6 rounded-2xl border border-slate-200 bg-white p-6 sm:p-8"
     >
       <div>
-        <h2 className="text-xl font-bold text-indigo-950">
-          Request Your Event Package
+        <h2 className="text-lg font-bold text-slate-900">
+          Event &amp; Hardware Details
         </h2>
         <p className="mt-1 text-xs text-slate-500">
-          Tell us about your gathering and our team will reserve your tablets,
-          configure SMS sender IDs, and send a custom proposal.
+          Our team will reserve your check-in stations and follow up with a
+          proposal.
         </p>
       </div>
 
       {isSamplePreview && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-          Note: Supabase is not yet connected in <code className="font-mono">.env.local</code>.
-          Submitting requires active Supabase credentials.
+          Online inquiry submission is temporarily unavailable. Please reach out
+          via WhatsApp or email in the footer.
         </div>
       )}
 

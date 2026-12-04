@@ -16,27 +16,26 @@ export function Footer() {
       id="contact"
       className="no-print border-t border-slate-200 bg-indigo-950 text-slate-300"
     >
-      <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
-        <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
-          <div className="space-y-4">
+      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+        <div className="grid gap-10 md:grid-cols-3">
+          <div className="space-y-3">
             <Link href="/" className="inline-flex items-center">
               <BrandLogo variant="dark" />
             </Link>
-            <p className="text-sm leading-relaxed text-slate-300/90">
-              End-to-end onsite guest registration, tablet check-in hardware,
-              automated Ghana-ready SMS notifications, and executive attendance
-              reporting.
+            <p className="max-w-xs text-sm leading-relaxed text-slate-300">
+              End-to-end onsite guest registration, tablet check-in kiosks,
+              automated SMS notifications, and executive reporting.
             </p>
           </div>
 
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-amber-400">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
               Platform
             </h3>
             <ul className="mt-4 space-y-2.5 text-sm">
               <li>
                 <Link href="/#package" className="hover:text-white">
-                  Complete 6-in-1 Package
+                  Event Package
                 </Link>
               </li>
               <li>
@@ -46,52 +45,42 @@ export function Footer() {
               </li>
               <li>
                 <Link href="/book" className="hover:text-white">
-                  Book Hardware & Team
+                  Book Hardware &amp; Team
                 </Link>
               </li>
             </ul>
           </div>
 
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-amber-400">
-              Core Deliverables
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+              Contact
             </h3>
-            <ul className="mt-4 space-y-2.5 text-sm text-slate-300/90">
-              <li>Onsite Walk-In Registration</li>
-              <li>Welcome & Thank-You SMS</li>
-              <li>Tablets & Stands Hardware</li>
-              <li>Attendee Database & CSV</li>
-              <li>Client-Ready PDF Reports</li>
-            </ul>
-          </div>
-
-          <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-amber-400">
-              Contact & Bookings
-            </h3>
-            <ul className="mt-4 space-y-3 text-sm">
+            <ul className="mt-4 space-y-2.5 text-sm">
               <li className="flex items-center gap-2.5">
-                <Mail className="h-4 w-4 shrink-0 text-emerald-400" />
+                <Mail className="h-4 w-4 shrink-0 text-slate-400" />
                 <a href={`mailto:${contact.email}`} className="hover:text-white">
                   {contact.email}
                 </a>
               </li>
               <li className="flex items-center gap-2.5">
-                <Phone className="h-4 w-4 shrink-0 text-emerald-400" />
-                <a href={`tel:${contact.phone.replace(/\s+/g, "")}`} className="hover:text-white">
+                <Phone className="h-4 w-4 shrink-0 text-slate-400" />
+                <a
+                  href={`tel:${contact.phone.replace(/\s+/g, "")}`}
+                  className="hover:text-white"
+                >
                   {contact.phone}
                 </a>
               </li>
               <li className="flex items-center gap-2.5">
-                <MapPin className="h-4 w-4 shrink-0 text-emerald-400" />
+                <MapPin className="h-4 w-4 shrink-0 text-slate-400" />
                 <span>{contact.location}</span>
               </li>
-              <li className="pt-1">
+              <li className="pt-2">
                 <a
                   href={whatsappHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-emerald-500"
+                  className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-white/15"
                 >
                   <MessageCircle className="h-4 w-4" />
                   Chat on WhatsApp
@@ -101,15 +90,14 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-8 text-xs text-slate-400 sm:flex-row">
+        <div className="mt-10 flex flex-col items-center justify-between gap-2 border-t border-white/10 pt-6 text-xs text-slate-400 sm:flex-row">
           <p>
-            &copy; {new Date().getFullYear()} EventWithNexGenDS. All rights reserved.{" "}
-            <span className="text-slate-500">&bull;</span> Powered by{" "}
+            &copy; {new Date().getFullYear()} EventWithNexGenDS. Powered by{" "}
             <span className="font-semibold text-slate-200">
               NextGen Digital Solutions
             </span>
           </p>
-          <p>Corporate, Social &amp; Congregational Attendance Management</p>
+          <p>{contact.location}</p>
         </div>
       </div>
     </footer>

@@ -10,8 +10,7 @@ export async function POST(request: Request) {
   if (!isSupabaseConfigured() || !hasServiceRoleKey()) {
     return NextResponse.json(
       {
-        error:
-          "Database is in preview mode. Configure Supabase credentials in .env.local to accept live registrations.",
+        error: "Online registration is temporarily unavailable. Please try again shortly.",
       },
       { status: 503 }
     );

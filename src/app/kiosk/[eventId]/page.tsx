@@ -18,20 +18,16 @@ export default async function KioskPage({
   if (!isSupabaseConfigured() || !hasServiceRoleKey()) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-indigo-950 p-4 text-white">
-        <div className="max-w-md rounded-3xl border border-white/10 bg-slate-900 p-8 text-center shadow-2xl">
-          <ShieldAlert className="mx-auto h-12 w-12 text-amber-400" />
-          <h1 className="mt-4 text-xl font-bold">
-            Tablet Kiosk Requires Live Database
-          </h1>
+        <div className="max-w-md rounded-2xl border border-white/10 bg-slate-900 p-8 text-center">
+          <ShieldAlert className="mx-auto h-10 w-10 text-amber-400" />
+          <h1 className="mt-4 text-xl font-bold">Tablet Kiosk Unavailable</h1>
           <p className="mt-2 text-sm text-slate-300">
-            Configure <code className="font-mono text-amber-300">NEXT_PUBLIC_SUPABASE_URL</code>,{" "}
-            <code className="font-mono text-amber-300">NEXT_PUBLIC_SUPABASE_ANON_KEY</code>, and{" "}
-            <code className="font-mono text-amber-300">SUPABASE_SERVICE_ROLE_KEY</code> in{" "}
-            <code className="font-mono">.env.local</code> to launch Kiosk mode.
+            Database configuration is incomplete for this environment. Please
+            contact your administrator.
           </p>
           <Link
             href="/"
-            className="mt-6 inline-block rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-indigo-950"
+            className="mt-6 inline-block rounded-lg bg-white px-5 py-2.5 text-sm font-semibold text-indigo-950"
           >
             Back to Home
           </Link>

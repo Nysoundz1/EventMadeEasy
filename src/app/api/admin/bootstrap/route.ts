@@ -7,8 +7,7 @@ export async function POST(request: Request) {
   if (!isSupabaseConfigured() || !hasServiceRoleKey()) {
     return NextResponse.json(
       {
-        error:
-          "SUPABASE_SERVICE_ROLE_KEY must be set in .env.local to run one-time Admin bootstrap.",
+        error: "Admin bootstrap requires server-side database configuration.",
       },
       { status: 503 }
     );

@@ -11,7 +11,6 @@ const NAV_LINKS = [
   { label: "Home", href: "/" },
   { label: "Package", href: "/#package" },
   { label: "Events", href: "/events" },
-  { label: "Book Us", href: "/book" },
   { label: "Contact", href: "/#contact" },
 ];
 
@@ -20,13 +19,13 @@ export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <header className="no-print sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
+    <header className="no-print sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <Link href="/" className="flex items-center">
-          <BrandLogo variant="light" subtitle="Smart Onsite Execution" />
+          <BrandLogo variant="light" />
         </Link>
 
-        <nav className="hidden items-center gap-7 md:flex">
+        <nav className="hidden items-center gap-8 md:flex">
           {NAV_LINKS.map((item) => {
             const isActive =
               item.href === "/"
@@ -42,7 +41,7 @@ export function Navbar() {
                 className={cn(
                   "text-sm font-medium transition-colors",
                   isActive
-                    ? "text-indigo-700"
+                    ? "text-indigo-950"
                     : "text-slate-600 hover:text-indigo-950"
                 )}
               >
@@ -52,10 +51,10 @@ export function Navbar() {
           })}
         </nav>
 
-        <div className="hidden items-center gap-3 md:flex">
+        <div className="hidden items-center md:flex">
           <Link
             href="/book"
-            className="inline-flex items-center justify-center rounded-xl bg-indigo-950 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-900"
+            className="inline-flex items-center justify-center rounded-lg bg-indigo-950 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-900"
           >
             Book Us
           </Link>
@@ -88,9 +87,9 @@ export function Navbar() {
             <Link
               href="/book"
               onClick={() => setMobileOpen(false)}
-              className="mt-1 inline-flex items-center justify-center rounded-xl bg-indigo-950 px-4 py-2.5 text-sm font-semibold text-white"
+              className="mt-1 inline-flex items-center justify-center rounded-lg bg-indigo-950 px-4 py-2.5 text-sm font-semibold text-white"
             >
-              Book Our Package
+              Book Us
             </Link>
           </div>
         </div>

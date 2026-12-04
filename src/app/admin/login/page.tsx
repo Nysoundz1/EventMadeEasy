@@ -4,12 +4,6 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
 
-function extractProjectRef(url?: string): string | null {
-  if (!url) return null;
-  const match = url.match(/^https:\/\/([a-z0-9-]+)\.supabase\.co/i);
-  return match ? match[1] : null;
-}
-
 export default async function AdminLoginPage({
   searchParams,
 }: {
@@ -18,7 +12,6 @@ export default async function AdminLoginPage({
   const params = await searchParams;
   const configured = isSupabaseConfigured();
   const serviceKeyConfigured = hasServiceRoleKey();
-  const projectRef = extractProjectRef(process.env.NEXT_PUBLIC_SUPABASE_URL);
 
   let needsFirstAdmin = false;
   if (configured && serviceKeyConfigured) {
@@ -39,7 +32,6 @@ export default async function AdminLoginPage({
       configured={configured}
       serviceKeyConfigured={serviceKeyConfigured}
       needsFirstAdmin={needsFirstAdmin}
-      projectRef={projectRef}
       unauthorizedError={params.error === "unauthorized"}
       nextPath={params.next || "/admin"}
     />

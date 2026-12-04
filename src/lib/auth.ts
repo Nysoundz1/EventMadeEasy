@@ -46,7 +46,7 @@ export async function requireApiRole(
     return {
       ok: false,
       response: NextResponse.json(
-        { error: "Supabase is not configured. Add credentials to .env.local first." },
+        { error: "Database configuration is incomplete." },
         { status: 503 }
       ),
     };
