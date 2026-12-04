@@ -70,21 +70,27 @@ export function EventsExplorer({ events }: { events: PublicEvent[] }) {
       {filtered.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
           <p className="text-base font-semibold text-slate-800">
-            No matching events found
+            {events.length === 0
+              ? "No published events yet"
+              : "No matching events found"}
           </p>
           <p className="mt-1 text-sm text-slate-500">
-            Try switching category filters or clearing your search query.
+            {events.length === 0
+              ? "New events published by organizers will appear here automatically."
+              : "Try switching category filters or clearing your search query."}
           </p>
-          <button
-            type="button"
-            onClick={() => {
-              setSelectedCategory("All");
-              setQuery("");
-            }}
-            className="mt-4 rounded-xl bg-indigo-950 px-4 py-2 text-xs font-semibold text-white"
-          >
-            Reset Filters
-          </button>
+          {events.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedCategory("All");
+                setQuery("");
+              }}
+              className="mt-4 rounded-xl bg-indigo-950 px-4 py-2 text-xs font-semibold text-white"
+            >
+              Reset Filters
+            </button>
+          )}
         </div>
       ) : (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">

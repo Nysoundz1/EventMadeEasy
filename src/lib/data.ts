@@ -1,7 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { hasServiceRoleKey, isSupabaseConfigured } from "@/lib/env";
-import { SAMPLE_PUBLIC_EVENTS } from "@/lib/sample-data";
 import type { PublicEvent } from "@/types/database";
 
 const PUBLIC_EVENT_COLUMNS =
@@ -51,7 +50,7 @@ export async function getPublicEvents(): Promise<{
 }> {
   if (!isSupabaseConfigured()) {
     return {
-      events: SAMPLE_PUBLIC_EVENTS,
+      events: [],
       isSamplePreview: true,
     };
   }
@@ -80,8 +79,7 @@ export async function getPublicEventBySlug(slug: string): Promise<{
   isSamplePreview: boolean;
 }> {
   if (!isSupabaseConfigured()) {
-    const found = SAMPLE_PUBLIC_EVENTS.find((e) => e.slug === slug) ?? null;
-    return { event: found, isSamplePreview: true };
+    return { event: null, isSamplePreview: true };
   }
 
   try {

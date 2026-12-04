@@ -65,8 +65,8 @@ export function ThankYouMessagingClient({
       totalInAudience: pool.length,
       alreadySentCount: alreadySent.length,
       eligibleCount: eligible.length,
-      sampleName: eligible[0]?.full_name || pool[0]?.full_name || "Kwame Mensah",
-      sampleTicket: eligible[0]?.ticket_code || pool[0]?.ticket_code || "EME-1001",
+      sampleName: eligible[0]?.full_name || pool[0]?.full_name || "Attendee Name",
+      sampleTicket: eligible[0]?.ticket_code || pool[0]?.ticket_code || "EME-000000",
     };
   }, [participants, audience]);
 

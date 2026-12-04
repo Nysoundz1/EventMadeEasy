@@ -23,8 +23,15 @@ import { Navbar } from "@/components/Navbar";
 import { PreviewBanner } from "@/components/PreviewBanner";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
 import { getPublicEvents } from "@/lib/data";
-import { TRUSTED_PARTNERS } from "@/lib/sample-data";
 import { formatEventDateRange } from "@/lib/utils";
+
+const SUPPORTED_FORMATS = [
+  "Corporate Summits",
+  "Congregational Gatherings",
+  "Conferences & Expos",
+  "Executive Workshops",
+  "Galas & Socials",
+];
 
 export const dynamic = "force-dynamic";
 
@@ -117,10 +124,11 @@ export default async function HomePage() {
   const featuredEvents = events.slice(0, 3);
   const liveEvent = events.find((e) => e.status === "live") || events[0];
 
-  const liveRegistered = liveEvent?.registered_count ?? 342;
-  const liveCheckedIn = liveEvent?.checked_in_count ?? 289;
+  const liveRegistered = liveEvent?.registered_count ?? 0;
+  const liveCheckedIn = liveEvent?.checked_in_count ?? 0;
+  const liveCapacity = liveEvent?.capacity ?? 0;
   const liveRate =
-    liveRegistered > 0 ? Math.round((liveCheckedIn / liveRegistered) * 100) : 85;
+    liveRegistered > 0 ? Math.round((liveCheckedIn / liveRegistered) * 100) : 0;
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -192,12 +200,16 @@ export default async function HomePage() {
                       Live Kiosk Telemetry
                     </p>
                     <h2 className="mt-0.5 text-sm font-bold text-indigo-950 line-clamp-1">
-                      {liveEvent?.title || "Ghana FinTech & Enterprise Summit"}
+                      {liveEvent?.title || "No Published Events Yet"}
                     </h2>
                   </div>
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
                     <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
-                    Active Gate
+                    {liveEvent?.status === "live"
+                      ? "Live Gate"
+                      : liveEvent
+                        ? "Upcoming"
+                        : "Standby"}
                   </span>
                 </div>
 
@@ -232,7 +244,7 @@ export default async function HomePage() {
                   <div className="flex items-center justify-between text-xs text-slate-500">
                     <span>Gate Arrival Progress</span>
                     <span className="font-semibold text-indigo-950">
-                      {liveCheckedIn} / {liveEvent?.capacity || 450} capacity
+                      {liveCheckedIn} / {liveCapacity} capacity
                     </span>
                   </div>
                   <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-slate-100">
@@ -247,19 +259,19 @@ export default async function HomePage() {
                   <div className="flex items-center justify-between text-xs">
                     <span className="flex items-center gap-2 font-medium text-slate-700">
                       <Smartphone className="h-3.5 w-3.5 text-emerald-600" />
-                      Welcome SMS Dispatched
+                      Welcome SMS Automation
                     </span>
                     <span className="rounded-md bg-emerald-100 px-2 py-0.5 font-semibold text-emerald-800">
-                      99.4% Delivered
+                      Instant Dispatch
                     </span>
                   </div>
                   <div className="flex items-center justify-between text-xs">
                     <span className="flex items-center gap-2 font-medium text-slate-700">
                       <Tablet className="h-3.5 w-3.5 text-indigo-600" />
-                      Mounted Kiosk Stands
+                      Tablet Kiosk Mode
                     </span>
                     <span className="font-semibold text-indigo-950">
-                      3 Online Stands
+                      PIN-Protected
                     </span>
                   </div>
                   <div className="flex items-center justify-between text-xs">
@@ -277,22 +289,22 @@ export default async function HomePage() {
           </div>
         </section>
 
-        {/* Trusted By Marquee Strip */}
+        {/* Supported Event Formats Strip */}
         <section className="overflow-hidden border-b border-slate-200 bg-slate-50 py-7">
           <div className="mx-auto mb-4 max-w-7xl px-4 text-center sm:px-6 lg:px-8">
             <p className="text-xs font-semibold uppercase tracking-widest text-slate-400">
-              Trusted for Conferences, Churches, Galas &amp; Corporate Summits
+              Built for Conferences, Churches, Galas &amp; Corporate Summits
             </p>
           </div>
           <div className="relative overflow-hidden">
             <div className="animate-marquee gap-6 px-4">
-              {[...TRUSTED_PARTNERS, ...TRUSTED_PARTNERS].map((partner, idx) => (
+              {[...SUPPORTED_FORMATS, ...SUPPORTED_FORMATS].map((format, idx) => (
                 <div
-                  key={`${partner}-${idx}`}
+                  key={`${format}-${idx}`}
                   className="flex items-center gap-2.5 rounded-full border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 shadow-xs"
                 >
                   <Users className="h-4 w-4 text-indigo-600" />
-                  <span className="whitespace-nowrap">{partner}</span>
+                  <span className="whitespace-nowrap">{format}</span>
                 </div>
               ))}
             </div>
@@ -422,6 +434,24 @@ export default async function HomePage() {
               </Link>
             </div>
 
+            {featuredEvents.length === 0 ? (
+              <div className="mt-10 rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-6 py-14 text-center">
+                <p className="text-base font-semibold text-slate-800">
+                  No published events right now
+                </p>
+                <p className="mt-1 text-sm text-slate-500">
+                  Check back soon for upcoming events or book our team for your
+                  own gathering.
+                </p>
+                <Link
+                  href="/book"
+                  className="mt-5 inline-flex items-center gap-2 rounded-xl bg-indigo-950 px-5 py-2.5 text-xs font-semibold text-white hover:bg-indigo-900"
+                >
+                  Book Our Package
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+            ) : (
             <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
               {featuredEvents.map((event) => {
                 const registered = event.registered_count ?? 0;
@@ -500,6 +530,7 @@ export default async function HomePage() {
                 );
               })}
             </div>
+            )}
           </div>
         </section>
 
