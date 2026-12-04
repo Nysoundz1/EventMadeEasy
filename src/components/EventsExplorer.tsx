@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ArrowRight, Calendar, MapPin, Search, Users } from "lucide-react";
+import { ArrowRight, Calendar, MapPin, Search } from "lucide-react";
 import { EventBannerArtwork } from "@/components/EventBannerArtwork";
 import { cn, formatEventDateRange } from "@/lib/utils";
 import type { PublicEvent } from "@/types/database";
@@ -94,11 +94,7 @@ export function EventsExplorer({ events }: { events: PublicEvent[] }) {
         </div>
       ) : (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((event) => {
-            const registered = event.registered_count ?? 0;
-            const remaining = Math.max(0, event.capacity - registered);
-
-            return (
+          {filtered.map((event) => (
               <article
                 key={event.id}
                 className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:border-slate-300"
@@ -111,27 +107,21 @@ export function EventsExplorer({ events }: { events: PublicEvent[] }) {
                 />
                 <div className="flex flex-1 flex-col justify-between p-6">
                   <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span
-                        className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                          event.status === "live"
-                            ? "bg-emerald-50 text-emerald-700"
-                            : event.status === "upcoming"
-                              ? "bg-indigo-50 text-indigo-700"
-                              : "bg-slate-100 text-slate-600"
-                        }`}
-                      >
-                        {event.status === "live"
-                          ? "Live"
+                    <span
+                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                        event.status === "live"
+                          ? "bg-emerald-50 text-emerald-700"
                           : event.status === "upcoming"
-                            ? "Upcoming"
-                            : "Completed"}
-                      </span>
-                      <span className="flex items-center gap-1 text-xs font-medium text-slate-500">
-                        <Users className="h-3.5 w-3.5" />
-                        {remaining} seats left
-                      </span>
-                    </div>
+                            ? "bg-indigo-50 text-indigo-700"
+                            : "bg-slate-100 text-slate-600"
+                      }`}
+                    >
+                      {event.status === "live"
+                        ? "Live"
+                        : event.status === "upcoming"
+                          ? "Upcoming"
+                          : "Completed"}
+                    </span>
 
                     <h2 className="mt-3 text-lg font-bold text-indigo-950">
                       {event.title}
@@ -167,8 +157,7 @@ export function EventsExplorer({ events }: { events: PublicEvent[] }) {
                   </div>
                 </div>
               </article>
-            );
-          })}
+          ))}
         </div>
       )}
     </div>

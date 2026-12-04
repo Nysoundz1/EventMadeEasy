@@ -170,85 +170,63 @@ export default async function HomePage() {
               </div>
             ) : (
               <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                {featuredEvents.map((event) => {
-                  const registered = event.registered_count ?? 0;
-                  const fillPct =
-                    event.capacity > 0
-                      ? Math.min(
-                          100,
-                          Math.round((registered / event.capacity) * 100)
-                        )
-                      : 0;
+                {featuredEvents.map((event) => (
+                  <article
+                    key={event.id}
+                    className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:border-slate-300"
+                  >
+                    <EventBannerArtwork
+                      title={event.title}
+                      category={event.category}
+                      bannerUrl={event.banner_url}
+                      className="h-48"
+                    />
+                    <div className="flex flex-1 flex-col justify-between p-6">
+                      <div>
+                        <span
+                          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                            event.status === "live"
+                              ? "bg-emerald-50 text-emerald-700"
+                              : event.status === "upcoming"
+                                ? "bg-indigo-50 text-indigo-700"
+                                : "bg-slate-100 text-slate-600"
+                          }`}
+                        >
+                          {event.status === "live"
+                            ? "Live"
+                            : event.status === "upcoming"
+                              ? "Upcoming"
+                              : "Completed"}
+                        </span>
 
-                  return (
-                    <article
-                      key={event.id}
-                      className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:border-slate-300"
-                    >
-                      <EventBannerArtwork
-                        title={event.title}
-                        category={event.category}
-                        bannerUrl={event.banner_url}
-                        className="h-48"
-                      />
-                      <div className="flex flex-1 flex-col justify-between p-6">
-                        <div>
-                          <div className="flex items-center justify-between gap-2">
-                            <span
-                              className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                                event.status === "live"
-                                  ? "bg-emerald-50 text-emerald-700"
-                                  : event.status === "upcoming"
-                                    ? "bg-indigo-50 text-indigo-700"
-                                    : "bg-slate-100 text-slate-600"
-                              }`}
-                            >
-                              {event.status === "live"
-                                ? "Live"
-                                : event.status === "upcoming"
-                                  ? "Upcoming"
-                                  : "Completed"}
-                            </span>
-                            <span className="text-xs text-slate-500">
-                              {registered} / {event.capacity} seats
-                            </span>
-                          </div>
-
-                          <h3 className="mt-3 line-clamp-2 text-lg font-bold text-slate-900">
-                            {event.title}
-                          </h3>
-                          <p className="mt-2 text-xs font-medium text-slate-500">
-                            {formatEventDateRange(
-                              event.start_date,
-                              event.end_date
-                            )}
-                          </p>
-                          <p className="mt-1 line-clamp-1 text-xs text-slate-600">
-                            {event.venue}
-                          </p>
-                        </div>
-
-                        <div className="mt-5 space-y-3 border-t border-slate-100 pt-4">
-                          <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
-                            <div
-                              className="h-full rounded-full bg-indigo-950"
-                              style={{ width: `${fillPct}%` }}
-                            />
-                          </div>
-                          <Link
-                            href={`/events/${event.slug}`}
-                            className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-950 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-900"
-                          >
-                            {event.status === "completed"
-                              ? "View Details"
-                              : "Register & Get QR Pass"}
-                            <ArrowRight className="h-4 w-4" />
-                          </Link>
-                        </div>
+                        <h3 className="mt-3 line-clamp-2 text-lg font-bold text-slate-900">
+                          {event.title}
+                        </h3>
+                        <p className="mt-2 text-xs font-medium text-slate-500">
+                          {formatEventDateRange(
+                            event.start_date,
+                            event.end_date
+                          )}
+                        </p>
+                        <p className="mt-1 line-clamp-1 text-xs text-slate-600">
+                          {event.venue}
+                        </p>
                       </div>
-                    </article>
-                  );
-                })}
+
+                      <div className="mt-5 border-t border-slate-100 pt-4">
+                        <Link
+                          href={`/events/${event.slug}`}
+                          className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-950 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-900"
+                        >
+                          {event.status === "completed"
+                            ? "View Details"
+                            : "Register & Get QR Pass"}
+                          <ArrowRight className="h-4 w-4" />
+                        </Link>
+                      </div>
+                    </div>
+                  </article>
+                ))}
               </div>
             )}
           </div>
