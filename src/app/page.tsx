@@ -2,15 +2,9 @@ import Link from "next/link";
 import {
   ArrowRight,
   AudioLines,
-  BarChart3,
-  ClipboardList,
-  Database,
   Globe,
   Headset,
-  MessageSquareHeart,
-  MessageSquareText,
   Speech,
-  Tablet,
 } from "lucide-react";
 import { EventBannerArtwork } from "@/components/EventBannerArtwork";
 import { Footer } from "@/components/Footer";
@@ -19,45 +13,6 @@ import { getPublicEvents } from "@/lib/data";
 import { formatEventDateRange } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
-
-const CORE_PACKAGE = [
-  {
-    title: "Onsite Registration",
-    description:
-      "Fast walk-in capture at venue entrances with duplicate checks and instant ticket codes.",
-    icon: ClipboardList,
-  },
-  {
-    title: "Instant SMS Notifications",
-    description:
-      "Automatic personalized welcome messages sent the moment a guest registers or checks in.",
-    icon: MessageSquareText,
-  },
-  {
-    title: "Tablets & Stands Hardware",
-    description:
-      "Commercial stands and pre-configured check-in kiosks with camera QR scanning.",
-    icon: Tablet,
-  },
-  {
-    title: "Participant Database",
-    description:
-      "Real-time searchable attendee directory with status filters and one-click CSV export.",
-    icon: Database,
-  },
-  {
-    title: "Executive Event Report",
-    description:
-      "Turnout metrics, hourly arrival flow charts, and printable client-ready summaries.",
-    icon: BarChart3,
-  },
-  {
-    title: "Post-Event Thank You SMS",
-    description:
-      "Targeted bulk appreciation messages with personalization and delivery tracking.",
-    icon: MessageSquareHeart,
-  },
-];
 
 const WHY_CHOOSE_ITEMS = [
   {
@@ -127,48 +82,8 @@ export default async function HomePage() {
           </div>
         </section>
 
-        {/* Core Package */}
-        <section id="package" className="border-b border-slate-200 bg-slate-50 py-16 sm:py-20">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="max-w-2xl">
-              <p className="text-xs font-semibold uppercase tracking-wider text-indigo-700">
-                Complete Package
-              </p>
-              <h2 className="mt-2 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-                Everything Needed on Event Day
-              </h2>
-              <p className="mt-2 text-sm text-slate-600 sm:text-base">
-                Six integrated deliverables included with every deployment for
-                conferences, corporate summits, and gatherings.
-              </p>
-            </div>
-
-            <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-              {CORE_PACKAGE.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <div
-                    key={item.title}
-                    className="rounded-2xl border border-slate-200 bg-white p-6"
-                  >
-                    <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-100 text-indigo-950">
-                      <Icon className="h-5 w-5" />
-                    </div>
-                    <h3 className="mt-4 text-base font-semibold text-slate-900">
-                      {item.title}
-                    </h3>
-                    <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
-                      {item.description}
-                    </p>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
         {/* Why Choose EventWithNexGenDS */}
-        <section className="border-b border-slate-200 bg-white py-16 sm:py-20">
+        <section id="why-choose" className="border-b border-slate-200 bg-white py-16 sm:py-20">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="max-w-3xl">
               <h2 className="text-2xl font-bold tracking-tight text-[#2568A8] sm:text-3xl">

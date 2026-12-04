@@ -34,8 +34,8 @@ export function Footer() {
             </h3>
             <ul className="mt-4 space-y-2.5 text-sm">
               <li>
-                <Link href="/#package" className="hover:text-white">
-                  Event Package
+                <Link href="/#why-choose" className="hover:text-white">
+                  Why Choose Us
                 </Link>
               </li>
               <li>
