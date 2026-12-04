@@ -323,7 +323,7 @@ export function PublicRegistrationForm({
                 Confirming Registration...
               </>
             ) : (
-              "Complete Registration & Get Ticket"
+              "Complete Registration"
             )}
           </button>
         </form>
