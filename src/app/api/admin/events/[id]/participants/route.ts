@@ -1,8 +1,9 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { requireApiRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { normalizePhone } from "@/lib/phone";
-import { renderSmsTemplate, sendSms } from "@/lib/sms";
+import { renderSmsTemplate } from "@/lib/sms";
+import { sendAndLogParticipantSms } from "@/lib/sms-dispatch";
 import { generateTicketCode } from "@/lib/utils";
 import { adminParticipantCreateSchema } from "@/lib/validators";
 
@@ -79,8 +80,6 @@ export async function POST(
     );
   }
 
-  let finalParticipant = participant;
-
   if (parsed.data.sendConfirmationSms) {
     const isWelcome = parsed.data.checkedIn;
     const template = isWelcome
@@ -91,35 +90,18 @@ export async function POST(
       event_name: event.title,
       ticket_code: participant.ticket_code,
     });
-    const smsRes = await sendSms({
-      to: participant.phone,
-      body,
-      eventId: event.id,
-      participantId: participant.id,
-      messageType: isWelcome ? "welcome" : "registration",
-    });
 
-    await supabase.from("sms_logs").insert({
-      event_id: event.id,
-      participant_id: participant.id,
-      recipient_phone: participant.phone,
-      message_type: isWelcome ? "welcome" : "registration",
-      message_body: body,
-      provider: smsRes.provider,
-      status: smsRes.status,
-      provider_response: smsRes.response,
-    });
-
-    if (isWelcome && (smsRes.status === "sent" || smsRes.status === "mocked")) {
-      const { data: updated } = await supabase
-        .from("participants")
-        .update({ welcome_sms_sent: true })
-        .eq("id", participant.id)
-        .select("*")
-        .single();
-      if (updated) finalParticipant = updated;
-    }
+    after(() =>
+      sendAndLogParticipantSms({
+        to: participant.phone,
+        body,
+        eventId: event.id,
+        participantId: participant.id,
+        messageType: isWelcome ? "welcome" : "registration",
+        markWelcomeSentOnSuccess: isWelcome,
+      })
+    );
   }
 
-  return NextResponse.json({ participant: finalParticipant }, { status: 201 });
+  return NextResponse.json({ participant }, { status: 201 });
 }

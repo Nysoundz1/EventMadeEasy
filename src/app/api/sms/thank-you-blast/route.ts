@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireApiRole } from "@/lib/auth";
-import { renderSmsTemplate, runInBatches, sendSms } from "@/lib/sms";
+import { renderSmsTemplate, sendBulkSms } from "@/lib/sms";
+import { chunkExecute } from "@/lib/sms-dispatch";
 import { createClient } from "@/lib/supabase/server";
 import { thankYouBlastSchema } from "@/lib/validators";
 
@@ -34,24 +35,24 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Event not found." }, { status: 404 });
   }
 
-  // Persist the updated template on the event for continuity
-  await supabase
-    .from("events")
-    .update({ thank_you_sms_template: parsed.data.template })
-    .eq("id", event.id);
-
-  // Exclude participants who already received thank_you_sms_sent = true
-  let query = supabase
+  // Persist the updated template and load eligible recipients in parallel
+  let recipientsQuery = supabase
     .from("participants")
     .select("id, full_name, phone, ticket_code, checked_in")
     .eq("event_id", event.id)
     .eq("thank_you_sms_sent", false);
 
   if (parsed.data.audience === "checked_in") {
-    query = query.eq("checked_in", true);
+    recipientsQuery = recipientsQuery.eq("checked_in", true);
   }
 
-  const { data: recipients, error: recErr } = await query;
+  const [, { data: recipients, error: recErr }] = await Promise.all([
+    supabase
+      .from("events")
+      .update({ thank_you_sms_template: parsed.data.template })
+      .eq("id", event.id),
+    recipientsQuery,
+  ]);
 
   if (recErr) {
     return NextResponse.json(
@@ -72,21 +73,30 @@ export async function POST(request: Request) {
     });
   }
 
-  const results = await runInBatches(recipients, 10, async (recipient) => {
+  const renderedPayloads = recipients.map((recipient) => {
     const messageBody = renderSmsTemplate(parsed.data.template, {
       name: recipient.full_name,
       event_name: event.title,
       ticket_code: recipient.ticket_code,
     });
+    return {
+      recipient,
+      messageBody,
+    };
+  });
 
-    const smsResult = await sendSms({
+  const smsResults = await sendBulkSms(
+    renderedPayloads.map(({ recipient, messageBody }) => ({
       to: recipient.phone,
       body: messageBody,
       eventId: event.id,
       participantId: recipient.id,
       messageType: "thank_you",
-    });
+    }))
+  );
 
+  const results = renderedPayloads.map(({ recipient, messageBody }, idx) => {
+    const smsResult = smsResults[idx];
     return {
       participantId: recipient.id,
       fullName: recipient.full_name,
@@ -104,26 +114,28 @@ export async function POST(request: Request) {
     .filter((r) => r.status === "sent" || r.status === "mocked")
     .map((r) => r.participantId);
 
-  if (succeededIds.length > 0) {
-    await supabase
-      .from("participants")
-      .update({ thank_you_sms_sent: true })
-      .in("id", succeededIds);
-  }
+  const logRows = results.map((r) => ({
+    event_id: event.id,
+    participant_id: r.participantId,
+    recipient_phone: r.phone,
+    message_type: "thank_you" as const,
+    message_body: r.messageBody,
+    provider: r.provider,
+    status: r.status,
+    provider_response: r.response,
+  }));
 
-  // Write full SMS log records
-  await supabase.from("sms_logs").insert(
-    results.map((r) => ({
-      event_id: event.id,
-      participant_id: r.participantId,
-      recipient_phone: r.phone,
-      message_type: "thank_you" as const,
-      message_body: r.messageBody,
-      provider: r.provider,
-      status: r.status,
-      provider_response: r.response,
-    }))
-  );
+  await Promise.all([
+    chunkExecute(succeededIds, 500, (idChunk) =>
+      supabase
+        .from("participants")
+        .update({ thank_you_sms_sent: true })
+        .in("id", idChunk)
+    ),
+    chunkExecute(logRows, 500, (logChunk) =>
+      supabase.from("sms_logs").insert(logChunk)
+    ),
+  ]);
 
   const sentCount = results.filter((r) => r.status === "sent").length;
   const mockedCount = results.filter((r) => r.status === "mocked").length;

@@ -1,9 +1,10 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { hasServiceRoleKey, isSupabaseConfigured } from "@/lib/env";
 import { isKioskAuthenticated } from "@/lib/kiosk-auth";
 import { normalizePhone } from "@/lib/phone";
-import { renderSmsTemplate, sendSms } from "@/lib/sms";
+import { renderSmsTemplate, resolveSmsProvider } from "@/lib/sms";
+import { sendAndLogParticipantSms } from "@/lib/sms-dispatch";
 import { generateTicketCode } from "@/lib/utils";
 import { kioskWalkInSchema } from "@/lib/validators";
 
@@ -43,11 +44,29 @@ export async function POST(
   }
 
   const admin = createAdminClient();
-  const { data: event, error: eventErr } = await admin
-    .from("events")
-    .select("id, title, capacity, status, welcome_sms_template")
-    .eq("id", eventId)
-    .maybeSingle();
+  const [
+    { data: event, error: eventErr },
+    { data: existing },
+    { count: registeredCount },
+  ] = await Promise.all([
+    admin
+      .from("events")
+      .select("id, title, capacity, status, welcome_sms_template")
+      .eq("id", eventId)
+      .maybeSingle(),
+    admin
+      .from("participants")
+      .select(
+        "id, full_name, phone, organization, ticket_code, checked_in, checked_in_at"
+      )
+      .eq("event_id", eventId)
+      .eq("phone", phoneNorm.e164)
+      .maybeSingle(),
+    admin
+      .from("participants")
+      .select("id", { count: "exact", head: true })
+      .eq("event_id", eventId),
+  ]);
 
   if (eventErr || !event) {
     return NextResponse.json({ error: "Event not found." }, { status: 404 });
@@ -61,13 +80,6 @@ export async function POST(
   }
 
   // Detect pre-registered attendee so staff can check them in with 1 tap
-  const { data: existing } = await admin
-    .from("participants")
-    .select("id, full_name, phone, organization, ticket_code, checked_in, checked_in_at")
-    .eq("event_id", event.id)
-    .eq("phone", phoneNorm.e164)
-    .maybeSingle();
-
   if (existing) {
     return NextResponse.json(
       {
@@ -82,11 +94,6 @@ export async function POST(
   }
 
   // Enforce capacity unless staff explicitly enables override
-  const { count: registeredCount } = await admin
-    .from("participants")
-    .select("id", { count: "exact", head: true })
-    .eq("event_id", event.id);
-
   if (
     typeof registeredCount === "number" &&
     registeredCount >= event.capacity &&
@@ -131,49 +138,31 @@ export async function POST(
     );
   }
 
+  const provider = resolveSmsProvider();
+  const initialStatus = provider === "mock" ? "mocked" : "queued";
   const smsBody = renderSmsTemplate(event.welcome_sms_template, {
     name: participant.full_name,
     event_name: event.title,
     ticket_code: participant.ticket_code,
   });
 
-  const smsResult = await sendSms({
-    to: participant.phone,
-    body: smsBody,
-    eventId: event.id,
-    participantId: participant.id,
-    messageType: "welcome",
-  });
-
-  const welcomeSent = smsResult.status === "sent" || smsResult.status === "mocked";
-
-  if (welcomeSent) {
-    await admin
-      .from("participants")
-      .update({ welcome_sms_sent: true })
-      .eq("id", participant.id);
-  }
-
-  await admin.from("sms_logs").insert({
-    event_id: event.id,
-    participant_id: participant.id,
-    recipient_phone: participant.phone,
-    message_type: "welcome",
-    message_body: smsBody,
-    provider: smsResult.provider,
-    status: smsResult.status,
-    provider_response: smsResult.response,
-  });
+  after(() =>
+    sendAndLogParticipantSms({
+      to: participant.phone,
+      body: smsBody,
+      eventId: event.id,
+      participantId: participant.id,
+      messageType: "welcome",
+      markWelcomeSentOnSuccess: true,
+    })
+  );
 
   return NextResponse.json(
     {
-      participant: {
-        ...participant,
-        welcome_sms_sent: welcomeSent,
-      },
+      participant,
       smsResult: {
-        status: smsResult.status,
-        provider: smsResult.provider,
+        status: initialStatus,
+        provider,
       },
     },
     { status: 201 }

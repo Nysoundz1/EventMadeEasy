@@ -310,11 +310,15 @@ export function KioskShell({
           `${data.participant.full_name} was already checked in (${data.participant.ticket_code}).`
         );
       } else {
-        toast.success(
-          `Checked in ${data.participant.full_name}! Welcome SMS ${
-            data.smsResult?.status === "mocked" ? "logged (mock)" : "sent"
-          }.`
-        );
+        const smsNote =
+          data.smsResult?.status === "mocked"
+            ? " Welcome SMS logged (mock)."
+            : data.smsResult?.status === "queued"
+              ? " Welcome SMS queued."
+              : data.smsResult
+                ? " Welcome SMS sent."
+                : "";
+        toast.success(`Checked in ${data.participant.full_name}!${smsNote}`);
       }
 
       setPreRegisteredPrompt(null);
@@ -537,7 +541,9 @@ export function KioskShell({
                   Checked in successfully &amp; Welcome SMS{" "}
                   {walkInSuccess.smsStatus === "mocked"
                     ? "logged (Mock mode)"
-                    : "dispatched"}
+                    : walkInSuccess.smsStatus === "queued"
+                      ? "queued for delivery"
+                      : "dispatched"}
                   .
                 </p>
 

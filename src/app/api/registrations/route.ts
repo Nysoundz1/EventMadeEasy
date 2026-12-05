@@ -1,8 +1,12 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { hasServiceRoleKey, isSupabaseConfigured } from "@/lib/env";
 import { normalizePhone } from "@/lib/phone";
-import { renderSmsTemplate, sendSms } from "@/lib/sms";
+import {
+  renderSmsTemplate,
+  resolveSmsProvider,
+} from "@/lib/sms";
+import { sendAndLogParticipantSms } from "@/lib/sms-dispatch";
 import { generateTicketCode } from "@/lib/utils";
 import { publicRegistrationSchema } from "@/lib/validators";
 
@@ -40,13 +44,29 @@ export async function POST(request: Request) {
   }
 
   const admin = createAdminClient();
-  const { data: event, error: eventErr } = await admin
-    .from("events")
-    .select(
-      "id, title, venue, start_date, capacity, is_published, status, registration_sms_template"
-    )
-    .eq("id", parsed.data.eventId)
-    .maybeSingle();
+  const [
+    { data: event, error: eventErr },
+    { data: existing },
+    { count: registeredCount },
+  ] = await Promise.all([
+    admin
+      .from("events")
+      .select(
+        "id, title, venue, start_date, capacity, is_published, status, registration_sms_template"
+      )
+      .eq("id", parsed.data.eventId)
+      .maybeSingle(),
+    admin
+      .from("participants")
+      .select("id")
+      .eq("event_id", parsed.data.eventId)
+      .eq("phone", phoneNorm.e164)
+      .maybeSingle(),
+    admin
+      .from("participants")
+      .select("id", { count: "exact", head: true })
+      .eq("event_id", parsed.data.eventId),
+  ]);
 
   if (eventErr || !event || !event.is_published) {
     return NextResponse.json({ error: "Event not found." }, { status: 404 });
@@ -60,13 +80,6 @@ export async function POST(request: Request) {
   }
 
   // Check duplicate phone first (returning zero PII about the existing record)
-  const { data: existing } = await admin
-    .from("participants")
-    .select("id")
-    .eq("event_id", event.id)
-    .eq("phone", phoneNorm.e164)
-    .maybeSingle();
-
   if (existing) {
     return NextResponse.json(
       {
@@ -79,11 +92,6 @@ export async function POST(request: Request) {
   }
 
   // Check event capacity
-  const { count: registeredCount } = await admin
-    .from("participants")
-    .select("id", { count: "exact", head: true })
-    .eq("event_id", event.id);
-
   if (typeof registeredCount === "number" && registeredCount >= event.capacity) {
     return NextResponse.json(
       {
@@ -130,31 +138,24 @@ export async function POST(request: Request) {
     );
   }
 
-  // Send two-stage Registration Confirmation SMS (Welcome SMS triggers on check-in)
+  // Dispatch registration confirmation SMS immediately after returning ticket pass
+  const provider = resolveSmsProvider();
+  const smsStatus = provider === "mock" ? "mocked" : "queued";
   const smsBody = renderSmsTemplate(event.registration_sms_template, {
     name: participant.full_name,
     event_name: event.title,
     ticket_code: participant.ticket_code,
   });
 
-  const smsResult = await sendSms({
-    to: participant.phone,
-    body: smsBody,
-    eventId: event.id,
-    participantId: participant.id,
-    messageType: "registration",
-  });
-
-  await admin.from("sms_logs").insert({
-    event_id: event.id,
-    participant_id: participant.id,
-    recipient_phone: participant.phone,
-    message_type: "registration",
-    message_body: smsBody,
-    provider: smsResult.provider,
-    status: smsResult.status,
-    provider_response: smsResult.response,
-  });
+  after(() =>
+    sendAndLogParticipantSms({
+      to: participant.phone,
+      body: smsBody,
+      eventId: event.id,
+      participantId: participant.id,
+      messageType: "registration",
+    })
+  );
 
   return NextResponse.json(
     {
@@ -167,7 +168,7 @@ export async function POST(request: Request) {
         venue: event.venue,
         start_date: event.start_date,
       },
-      smsStatus: smsResult.status,
+      smsStatus,
     },
     { status: 201 }
   );

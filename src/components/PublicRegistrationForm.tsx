@@ -130,7 +130,7 @@ export function PublicRegistrationForm({
                 ? "logged (Dev Mock mode)"
                 : ticket.smsStatus === "sent"
                   ? "sent to your phone"
-                  : "queued"}
+                  : "queued for delivery"}
             </p>
           </div>
         </div>

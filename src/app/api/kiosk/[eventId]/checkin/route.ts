@@ -1,8 +1,9 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { hasServiceRoleKey, isSupabaseConfigured } from "@/lib/env";
 import { isKioskAuthenticated } from "@/lib/kiosk-auth";
-import { renderSmsTemplate, sendSms } from "@/lib/sms";
+import { renderSmsTemplate, resolveSmsProvider } from "@/lib/sms";
+import { sendAndLogParticipantSms } from "@/lib/sms-dispatch";
 import { kioskCheckInSchema } from "@/lib/validators";
 
 function extractTicketCode(raw: string): string {
@@ -42,11 +43,31 @@ export async function POST(
   }
 
   const admin = createAdminClient();
-  const { data: event, error: eventErr } = await admin
-    .from("events")
-    .select("id, title, status, welcome_sms_template")
-    .eq("id", eventId)
-    .maybeSingle();
+  let participantQuery = admin
+    .from("participants")
+    .select(
+      "id, full_name, phone, email, organization, ticket_code, registration_source, checked_in, checked_in_at, welcome_sms_sent"
+    )
+    .eq("event_id", eventId);
+
+  if (parsed.data.participantId) {
+    participantQuery = participantQuery.eq("id", parsed.data.participantId);
+  } else if (parsed.data.ticketCode) {
+    participantQuery = participantQuery.eq(
+      "ticket_code",
+      extractTicketCode(parsed.data.ticketCode)
+    );
+  }
+
+  const [{ data: event, error: eventErr }, { data: participant }] =
+    await Promise.all([
+      admin
+        .from("events")
+        .select("id, title, status, welcome_sms_template")
+        .eq("id", eventId)
+        .maybeSingle(),
+      participantQuery.maybeSingle(),
+    ]);
 
   if (eventErr || !event) {
     return NextResponse.json({ error: "Event not found." }, { status: 404 });
@@ -58,21 +79,6 @@ export async function POST(
       { status: 409 }
     );
   }
-
-  let query = admin
-    .from("participants")
-    .select(
-      "id, full_name, phone, email, organization, ticket_code, registration_source, checked_in, checked_in_at, welcome_sms_sent"
-    )
-    .eq("event_id", event.id);
-
-  if (parsed.data.participantId) {
-    query = query.eq("id", parsed.data.participantId);
-  } else if (parsed.data.ticketCode) {
-    query = query.eq("ticket_code", extractTicketCode(parsed.data.ticketCode));
-  }
-
-  const { data: participant } = await query.maybeSingle();
 
   if (!participant) {
     return NextResponse.json(
@@ -97,64 +103,55 @@ export async function POST(
       checked_in_at: nowIso,
     })
     .eq("id", participant.id)
+    .eq("checked_in", false)
     .select(
       "id, full_name, phone, email, organization, ticket_code, registration_source, checked_in, checked_in_at, welcome_sms_sent"
     )
-    .single();
+    .maybeSingle();
 
-  if (updateErr || !updated) {
+  if (updateErr) {
     return NextResponse.json(
       { error: "Failed to check in participant. Please try again." },
       { status: 500 }
     );
   }
 
+  if (!updated) {
+    return NextResponse.json({
+      alreadyCheckedIn: true,
+      participant: { ...participant, checked_in: true },
+      smsResult: null,
+    });
+  }
+
   let smsResult: { status: string; provider: string } | null = null;
-  let welcomeSent = updated.welcome_sms_sent;
 
   if (!updated.welcome_sms_sent) {
+    const provider = resolveSmsProvider();
+    const initialStatus = provider === "mock" ? "mocked" : "queued";
+    smsResult = { status: initialStatus, provider };
+
     const smsBody = renderSmsTemplate(event.welcome_sms_template, {
       name: updated.full_name,
       event_name: event.title,
       ticket_code: updated.ticket_code,
     });
 
-    const sent = await sendSms({
-      to: updated.phone,
-      body: smsBody,
-      eventId: event.id,
-      participantId: updated.id,
-      messageType: "welcome",
-    });
-
-    smsResult = { status: sent.status, provider: sent.provider };
-    welcomeSent = sent.status === "sent" || sent.status === "mocked";
-
-    if (welcomeSent) {
-      await admin
-        .from("participants")
-        .update({ welcome_sms_sent: true })
-        .eq("id", updated.id);
-    }
-
-    await admin.from("sms_logs").insert({
-      event_id: event.id,
-      participant_id: updated.id,
-      recipient_phone: updated.phone,
-      message_type: "welcome",
-      message_body: smsBody,
-      provider: sent.provider,
-      status: sent.status,
-      provider_response: sent.response,
-    });
+    after(() =>
+      sendAndLogParticipantSms({
+        to: updated.phone,
+        body: smsBody,
+        eventId: event.id,
+        participantId: updated.id,
+        messageType: "welcome",
+        markWelcomeSentOnSuccess: true,
+      })
+    );
   }
 
   return NextResponse.json({
     alreadyCheckedIn: false,
-    participant: {
-      ...updated,
-      welcome_sms_sent: welcomeSent,
-    },
+    participant: updated,
     smsResult,
   });
 }

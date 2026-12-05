@@ -1,8 +1,9 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireApiRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { renderSmsTemplate, sendSms } from "@/lib/sms";
+import { renderSmsTemplate, resolveSmsProvider } from "@/lib/sms";
+import { sendAndLogParticipantSms } from "@/lib/sms-dispatch";
 
 const patchSchema = z.object({
   checkedIn: z.boolean().optional(),
@@ -30,12 +31,21 @@ export async function PATCH(
   }
 
   const supabase = await createClient();
-  const { data: existing } = await supabase
-    .from("participants")
-    .select("*")
-    .eq("id", participantId)
-    .eq("event_id", eventId)
-    .maybeSingle();
+  const [{ data: existing }, { data: event }] = await Promise.all([
+    supabase
+      .from("participants")
+      .select("*")
+      .eq("id", participantId)
+      .eq("event_id", eventId)
+      .maybeSingle(),
+    parsed.data.sendWelcomeSms
+      ? supabase
+          .from("events")
+          .select("id, title, welcome_sms_template")
+          .eq("id", eventId)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
 
   if (!existing) {
     return NextResponse.json({ error: "Participant not found." }, { status: 404 });
@@ -66,60 +76,36 @@ export async function PATCH(
   }
 
   let smsResult: { status: string; provider: string } | null = null;
-  let finalParticipant = updated;
 
   if (
     nextCheckedIn &&
     parsed.data.sendWelcomeSms &&
-    !updated.welcome_sms_sent
+    !updated.welcome_sms_sent &&
+    event
   ) {
-    const { data: event } = await supabase
-      .from("events")
-      .select("id, title, welcome_sms_template")
-      .eq("id", eventId)
-      .maybeSingle();
+    const provider = resolveSmsProvider();
+    const initialStatus = provider === "mock" ? "mocked" : "queued";
+    smsResult = { status: initialStatus, provider };
 
-    if (event) {
-      const body = renderSmsTemplate(event.welcome_sms_template, {
-        name: updated.full_name,
-        event_name: event.title,
-        ticket_code: updated.ticket_code,
-      });
+    const body = renderSmsTemplate(event.welcome_sms_template, {
+      name: updated.full_name,
+      event_name: event.title,
+      ticket_code: updated.ticket_code,
+    });
 
-      const sent = await sendSms({
+    after(() =>
+      sendAndLogParticipantSms({
         to: updated.phone,
         body,
         eventId: event.id,
         participantId: updated.id,
         messageType: "welcome",
-      });
-
-      smsResult = { status: sent.status, provider: sent.provider };
-
-      await supabase.from("sms_logs").insert({
-        event_id: event.id,
-        participant_id: updated.id,
-        recipient_phone: updated.phone,
-        message_type: "welcome",
-        message_body: body,
-        provider: sent.provider,
-        status: sent.status,
-        provider_response: sent.response,
-      });
-
-      if (sent.status === "sent" || sent.status === "mocked") {
-        const { data: withSms } = await supabase
-          .from("participants")
-          .update({ welcome_sms_sent: true })
-          .eq("id", updated.id)
-          .select("*")
-          .single();
-        if (withSms) finalParticipant = withSms;
-      }
-    }
+        markWelcomeSentOnSuccess: true,
+      })
+    );
   }
 
-  return NextResponse.json({ participant: finalParticipant, smsResult });
+  return NextResponse.json({ participant: updated, smsResult });
 }
 
 export async function DELETE(

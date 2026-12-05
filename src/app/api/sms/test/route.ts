@@ -1,8 +1,8 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { requireApiRole } from "@/lib/auth";
 import { normalizePhone } from "@/lib/phone";
 import { sendSms } from "@/lib/sms";
-import { createClient } from "@/lib/supabase/server";
+import { recordSmsLogAndStatus } from "@/lib/sms-dispatch";
 import { testSmsSchema } from "@/lib/validators";
 
 export async function POST(request: Request) {
@@ -37,17 +37,17 @@ export async function POST(request: Request) {
   });
 
   if (parsed.data.eventId) {
-    const supabase = await createClient();
-    await supabase.from("sms_logs").insert({
-      event_id: parsed.data.eventId,
-      participant_id: null,
-      recipient_phone: phoneNorm.e164,
-      message_type: "custom",
-      message_body: parsed.data.message,
-      provider: result.provider,
-      status: result.status,
-      provider_response: result.response,
-    });
+    const targetEventId = parsed.data.eventId;
+    after(() =>
+      recordSmsLogAndStatus({
+        eventId: targetEventId,
+        participantId: null,
+        to: phoneNorm.e164,
+        messageType: "custom",
+        body: parsed.data.message,
+        smsResult: result,
+      })
+    );
   }
 
   if (!result.ok) {

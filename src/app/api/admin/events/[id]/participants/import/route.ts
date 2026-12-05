@@ -1,9 +1,12 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireApiRole } from "@/lib/auth";
 import { parseCsv } from "@/lib/csv";
+import { hasServiceRoleKey, isSupabaseConfigured } from "@/lib/env";
 import { normalizePhone } from "@/lib/phone";
-import { renderSmsTemplate, runInBatches, sendSms } from "@/lib/sms";
+import { renderSmsTemplate, sendBulkSms } from "@/lib/sms";
+import { chunkExecute } from "@/lib/sms-dispatch";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { generateTicketCode } from "@/lib/utils";
 
@@ -80,20 +83,19 @@ export async function POST(
   }
 
   const supabase = await createClient();
-  const { data: event, error: eventErr } = await supabase
-    .from("events")
-    .select("id, title, registration_sms_template")
-    .eq("id", eventId)
-    .maybeSingle();
+  const [{ data: event, error: eventErr }, { data: existingRows }] =
+    await Promise.all([
+      supabase
+        .from("events")
+        .select("id, title, registration_sms_template")
+        .eq("id", eventId)
+        .maybeSingle(),
+      supabase.from("participants").select("phone").eq("event_id", eventId),
+    ]);
 
   if (eventErr || !event) {
     return NextResponse.json({ error: "Event not found." }, { status: 404 });
   }
-
-  const { data: existingRows } = await supabase
-    .from("participants")
-    .select("phone")
-    .eq("event_id", eventId);
 
   const existingPhones = new Set((existingRows || []).map((r) => r.phone));
   const seenInCsv = new Set<string>();
@@ -210,26 +212,34 @@ export async function POST(
 
   let smsSentCount = 0;
   if (parsed.data.sendRegistrationSms && insertedParticipants.length > 0) {
-    const logs = await runInBatches(insertedParticipants, 10, async (p) => {
-      const body = renderSmsTemplate(event.registration_sms_template, {
+    const rendered = insertedParticipants.map((p) => ({
+      participant: p,
+      body: renderSmsTemplate(event.registration_sms_template, {
         name: p.full_name,
         event_name: event.title,
         ticket_code: p.ticket_code,
-      });
-      const res = await sendSms({
-        to: p.phone,
+      }),
+    }));
+
+    const smsResults = await sendBulkSms(
+      rendered.map(({ participant, body }) => ({
+        to: participant.phone,
         body,
         eventId: event.id,
-        participantId: p.id,
+        participantId: participant.id,
         messageType: "registration",
-      });
+      }))
+    );
+
+    const logs = rendered.map(({ participant, body }, idx) => {
+      const res = smsResults[idx];
       if (res.status === "sent" || res.status === "mocked") {
         smsSentCount += 1;
       }
       return {
         event_id: event.id,
-        participant_id: p.id,
-        recipient_phone: p.phone,
+        participant_id: participant.id,
+        recipient_phone: participant.phone,
         message_type: "registration" as const,
         message_body: body,
         provider: res.provider,
@@ -239,7 +249,22 @@ export async function POST(
     });
 
     if (logs.length > 0) {
-      await supabase.from("sms_logs").insert(logs);
+      if (isSupabaseConfigured() && hasServiceRoleKey()) {
+        after(async () => {
+          try {
+            const admin = createAdminClient();
+            await chunkExecute(logs, 500, (logChunk) =>
+              admin.from("sms_logs").insert(logChunk)
+            );
+          } catch (err) {
+            console.error("[CSV IMPORT SMS LOGGING ERROR]", err);
+          }
+        });
+      } else {
+        await chunkExecute(logs, 500, (logChunk) =>
+          supabase.from("sms_logs").insert(logChunk)
+        );
+      }
     }
   }
 
