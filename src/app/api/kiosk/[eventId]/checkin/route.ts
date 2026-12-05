@@ -2,6 +2,11 @@ import { after, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { hasServiceRoleKey, isSupabaseConfigured } from "@/lib/env";
 import { isKioskAuthenticated } from "@/lib/kiosk-auth";
+import {
+  buildPhoneOrFilter,
+  normalizePhone,
+  sanitizeSearchTerm,
+} from "@/lib/phone";
 import { renderSmsTemplate, resolveSmsProvider } from "@/lib/sms";
 import { sendAndLogParticipantSms } from "@/lib/sms-dispatch";
 import { kioskCheckInSchema } from "@/lib/validators";
@@ -50,6 +55,14 @@ export async function POST(
     )
     .eq("event_id", eventId);
 
+  const isDirectIdOrTicket = Boolean(
+    parsed.data.participantId || parsed.data.ticketCode
+  );
+  const safeName = parsed.data.fullName
+    ? sanitizeSearchTerm(parsed.data.fullName)
+    : "";
+  const rawPhone = parsed.data.phone?.trim() || "";
+
   if (parsed.data.participantId) {
     participantQuery = participantQuery.eq("id", parsed.data.participantId);
   } else if (parsed.data.ticketCode) {
@@ -57,16 +70,39 @@ export async function POST(
       "ticket_code",
       extractTicketCode(parsed.data.ticketCode)
     );
+  } else {
+    if (!safeName && !rawPhone) {
+      return NextResponse.json(
+        { error: "Enter a guest name or phone number to check in." },
+        { status: 400 }
+      );
+    }
+
+    if (safeName) {
+      participantQuery = participantQuery.ilike("full_name", `%${safeName}%`);
+    }
+
+    if (rawPhone) {
+      const normalized = normalizePhone(rawPhone);
+      if (normalized.valid) {
+        participantQuery = participantQuery.eq("phone", normalized.e164);
+      } else {
+        const phoneOr = buildPhoneOrFilter(rawPhone);
+        if (phoneOr) {
+          participantQuery = participantQuery.or(phoneOr);
+        }
+      }
+    }
   }
 
-  const [{ data: event, error: eventErr }, { data: participant }] =
+  const [{ data: event, error: eventErr }, { data: matches }] =
     await Promise.all([
       admin
         .from("events")
         .select("id, title, status, welcome_sms_template")
         .eq("id", eventId)
         .maybeSingle(),
-      participantQuery.maybeSingle(),
+      participantQuery.limit(isDirectIdOrTicket ? 1 : 10),
     ]);
 
   if (eventErr || !event) {
@@ -80,11 +116,39 @@ export async function POST(
     );
   }
 
-  if (!participant) {
+  if (!matches || matches.length === 0) {
     return NextResponse.json(
-      { error: "No matching ticket or attendee found for this event." },
+      {
+        code: "NOT_FOUND",
+        error: isDirectIdOrTicket
+          ? "No matching ticket or attendee found for this event."
+          : "No pre-registered guest found matching that name or phone.",
+      },
       { status: 404 }
     );
+  }
+
+  let participant = matches[0];
+  if (matches.length > 1) {
+    // Narrow by exact full name if one attendee matches unambiguously
+    const exactNameMatches = safeName
+      ? matches.filter(
+          (m) => m.full_name.trim().toLowerCase() === safeName.toLowerCase()
+        )
+      : [];
+
+    if (exactNameMatches.length === 1) {
+      participant = exactNameMatches[0];
+    } else {
+      return NextResponse.json(
+        {
+          code: "MULTIPLE_MATCHES",
+          matchesCount: matches.length,
+          error: `Found ${matches.length}${matches.length === 10 ? "+" : ""} matching guests. Tap Check In beside the right person below.`,
+        },
+        { status: 409 }
+      );
+    }
   }
 
   if (participant.checked_in) {

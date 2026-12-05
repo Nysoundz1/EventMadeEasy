@@ -11,17 +11,16 @@ import {
   Lock,
   LogOut,
   MessageSquareText,
-  QrCode,
-  Search,
+  Phone,
   Tablet,
   Ticket,
+  User,
   UserCheck,
   UserPlus,
   Users,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
-import { KioskQrScannerModal } from "@/components/kiosk/KioskQrScannerModal";
 import { formatPhoneDisplay } from "@/lib/phone";
 import { cn, formatEventDateRange } from "@/lib/utils";
 import type { EventStatus } from "@/types/database";
@@ -92,9 +91,15 @@ export function KioskShell({
     useState<KioskParticipant | null>(null);
 
   // Express check-in state
-  const [searchQuery, setSearchQuery] = useState("");
+  const [lookupName, setLookupName] = useState("");
+  const [lookupPhone, setLookupPhone] = useState("");
   const [checkingInId, setCheckingInId] = useState<string | null>(null);
-  const [qrOpen, setQrOpen] = useState(false);
+  const [expressNotice, setExpressNotice] = useState<{
+    type: "multiple" | "not_found";
+    message: string;
+    name: string;
+    phone: string;
+  } | null>(null);
 
   // Exit Kiosk modal state
   const [exitModalOpen, setExitModalOpen] = useState(false);
@@ -102,14 +107,15 @@ export function KioskShell({
   const [exiting, setExiting] = useState(false);
 
   const fetchState = useCallback(
-    async (queryStr = "") => {
+    async (nameVal = "", phoneVal = "") => {
       if (!unlocked) return;
       try {
         const url = new URL(
           `/api/kiosk/${event.id}/state`,
           window.location.origin
         );
-        if (queryStr.trim()) url.searchParams.set("q", queryStr.trim());
+        if (nameVal.trim()) url.searchParams.set("name", nameVal.trim());
+        if (phoneVal.trim()) url.searchParams.set("phone", phoneVal.trim());
         const res = await fetch(url.toString(), { cache: "no-store" });
 
         if (res.status === 401) {
@@ -140,7 +146,10 @@ export function KioskShell({
           `/api/kiosk/${event.id}/state`,
           window.location.origin
         );
-        if (searchQuery.trim()) url.searchParams.set("q", searchQuery.trim());
+        if (lookupName.trim()) url.searchParams.set("name", lookupName.trim());
+        if (lookupPhone.trim()) {
+          url.searchParams.set("phone", lookupPhone.trim());
+        }
         const res = await fetch(url.toString(), { cache: "no-store" });
         if (!active) return;
 
@@ -161,16 +170,21 @@ export function KioskShell({
       }
     }
 
-    void syncKiosk();
+    const hasFilters = Boolean(lookupName.trim() || lookupPhone.trim());
+    const debounce = setTimeout(() => {
+      void syncKiosk();
+    }, hasFilters ? 180 : 0);
+
     const interval = setInterval(() => {
       void syncKiosk();
     }, 15000);
 
     return () => {
       active = false;
+      clearTimeout(debounce);
       clearInterval(interval);
     };
-  }, [event.id, unlocked, searchQuery]);
+  }, [event.id, unlocked, lookupName, lookupPhone]);
 
   // Auto-reset walk-in confirmation after 3 seconds
   useEffect(() => {
@@ -280,7 +294,7 @@ export function KioskShell({
       setEmail("");
       setOrganization("");
       setOverrideCapacity(false);
-      fetchState(searchQuery);
+      fetchState(lookupName, lookupPhone);
     } catch {
       toast.error("Network error during walk-in check-in.");
     } finally {
@@ -290,9 +304,11 @@ export function KioskShell({
 
   async function handleCheckIn(payload: {
     participantId?: string;
-    ticketCode?: string;
+    fullName?: string;
+    phone?: string;
   }) {
-    setCheckingInId(payload.participantId || payload.ticketCode || "qr");
+    setExpressNotice(null);
+    setCheckingInId(payload.participantId || "direct-lookup");
     try {
       const res = await fetch(`/api/kiosk/${event.id}/checkin`, {
         method: "POST",
@@ -300,6 +316,32 @@ export function KioskShell({
         body: JSON.stringify(payload),
       });
       const data = await res.json();
+
+      if (res.status === 404 && data.code === "NOT_FOUND" && !payload.participantId) {
+        setExpressNotice({
+          type: "not_found",
+          message: data.error || "No matching pre-registered guest found.",
+          name: lookupName.trim(),
+          phone: lookupPhone.trim(),
+        });
+        toast.info("Not pre-registered yet. You can switch to Walk-In below.");
+        return;
+      }
+
+      if (res.status === 409 && data.code === "MULTIPLE_MATCHES") {
+        setExpressNotice({
+          type: "multiple",
+          message:
+            data.error ||
+            "Multiple guests match. Tap Check In next to the right person below.",
+          name: lookupName.trim(),
+          phone: lookupPhone.trim(),
+        });
+        toast.info("Multiple matching guests found — pick one below.");
+        fetchState(lookupName, lookupPhone);
+        return;
+      }
+
       if (!res.ok) {
         toast.error(data.error || "Check-in failed.");
         return;
@@ -322,11 +364,14 @@ export function KioskShell({
       }
 
       setPreRegisteredPrompt(null);
+      setExpressNotice(null);
+      setLookupName("");
+      setLookupPhone("");
       setFullName("");
       setPhone("");
       setEmail("");
       setOrganization("");
-      fetchState(searchQuery);
+      fetchState("", "");
     } catch {
       toast.error("Network error during check-in.");
     } finally {
@@ -334,15 +379,31 @@ export function KioskShell({
     }
   }
 
-  const handleQrDetected = useCallback(
-    (rawCode: string) => {
-      setQrOpen(false);
-      toast.info(`Scanned code: ${rawCode}`);
-      handleCheckIn({ ticketCode: rawCode });
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [event.id]
-  );
+  function handleDirectExpressCheckIn(e: React.FormEvent) {
+    e.preventDefault();
+    const trimmedName = lookupName.trim();
+    const trimmedPhone = lookupPhone.trim();
+    if (!trimmedName && !trimmedPhone) {
+      toast.error("Enter a guest name or phone number to check in.");
+      return;
+    }
+
+    void handleCheckIn({
+      ...(trimmedName ? { fullName: trimmedName } : {}),
+      ...(trimmedPhone ? { phone: trimmedPhone } : {}),
+    });
+  }
+
+  function handleSwitchToWalkIn(prefillName: string, prefillPhone: string) {
+    setFullName(prefillName);
+    setPhone(prefillPhone);
+    setEmail("");
+    setOrganization("");
+    setPreRegisteredPrompt(null);
+    setWalkInSuccess(null);
+    setExpressNotice(null);
+    setMode("walkin");
+  }
 
   // ============================================================================
   // LOCKED SCREEN
@@ -735,27 +796,110 @@ export function KioskShell({
         {/* EXPRESS CHECK-IN MODE */}
         {mode === "express" && (
           <div className="mt-6 space-y-5">
-            <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row">
+            <form
+              onSubmit={handleDirectExpressCheckIn}
+              className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row"
+            >
               <div className="relative flex-1">
-                <Search className="pointer-events-none absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 text-slate-400" />
+                <User className="pointer-events-none absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 text-slate-400" />
                 <input
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search by Name, Phone, Ticket Code (EME-...), or Organization..."
-                  className="h-14 w-full rounded-2xl border border-slate-200 bg-slate-50 pr-4 pl-12 text-base text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none"
+                  type="text"
+                  value={lookupName}
+                  onChange={(e) => {
+                    setLookupName(e.target.value);
+                    setExpressNotice(null);
+                  }}
+                  placeholder="Guest Name (e.g. Kwame Boateng)"
+                  className="h-14 w-full rounded-2xl border border-slate-200 bg-slate-50 pr-10 pl-12 text-base text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none"
                 />
+                {lookupName && (
+                  <button
+                    type="button"
+                    aria-label="Clear name"
+                    onClick={() => {
+                      setLookupName("");
+                      setExpressNotice(null);
+                    }}
+                    className="absolute top-1/2 right-3 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+
+              <div className="relative flex-1">
+                <Phone className="pointer-events-none absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="tel"
+                  value={lookupPhone}
+                  onChange={(e) => {
+                    setLookupPhone(e.target.value);
+                    setExpressNotice(null);
+                  }}
+                  placeholder="Phone Number (e.g. 024 123 4567)"
+                  className="h-14 w-full rounded-2xl border border-slate-200 bg-slate-50 pr-10 pl-12 text-base text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none"
+                />
+                {lookupPhone && (
+                  <button
+                    type="button"
+                    aria-label="Clear phone"
+                    onClick={() => {
+                      setLookupPhone("");
+                      setExpressNotice(null);
+                    }}
+                    className="absolute top-1/2 right-3 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                )}
               </div>
 
               <button
-                type="button"
-                onClick={() => setQrOpen(true)}
-                className="inline-flex h-14 shrink-0 items-center justify-center gap-2.5 rounded-2xl bg-indigo-950 px-6 text-sm font-bold text-white shadow-sm transition hover:bg-indigo-900"
+                type="submit"
+                disabled={
+                  checkingInId === "direct-lookup" ||
+                  (!lookupName.trim() && !lookupPhone.trim())
+                }
+                className="inline-flex h-14 shrink-0 items-center justify-center gap-2.5 rounded-2xl bg-indigo-950 px-6 text-sm font-bold text-white shadow-sm transition hover:bg-indigo-900 disabled:opacity-50"
               >
-                <QrCode className="h-5 w-5 text-emerald-400" />
-                Scan QR Ticket
+                {checkingInId === "direct-lookup" ? (
+                  <Loader2 className="h-5 w-5 animate-spin text-emerald-400" />
+                ) : (
+                  <UserCheck className="h-5 w-5 text-emerald-400" />
+                )}
+                Check In
               </button>
-            </div>
+            </form>
+
+            {expressNotice?.type === "multiple" && (
+              <div className="rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4 text-sm font-semibold text-amber-950">
+                {expressNotice.message}
+              </div>
+            )}
+
+            {expressNotice?.type === "not_found" && (
+              <div className="flex flex-col justify-between gap-4 rounded-2xl border-2 border-indigo-200 bg-indigo-50 p-5 sm:flex-row sm:items-center">
+                <div>
+                  <p className="text-sm font-bold text-indigo-950">
+                    No pre-registered guest found
+                  </p>
+                  <p className="mt-0.5 text-xs text-slate-600">
+                    {expressNotice.message} Register them as a walk-in with their
+                    entered details pre-filled.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleSwitchToWalkIn(expressNotice.name, expressNotice.phone)
+                  }
+                  className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 text-sm font-bold text-white shadow-xs transition hover:bg-emerald-500"
+                >
+                  <UserPlus className="h-4 w-4" />
+                  Register &amp; Check In as Walk-In
+                </button>
+              </div>
+            )}
 
             <div className="space-y-3">
               {loadingState && participants.length === 0 ? (
@@ -769,9 +913,23 @@ export function KioskShell({
                     No matching participants found
                   </p>
                   <p className="mt-1 text-sm text-slate-500">
-                    Check spelling or switch to Walk-In Registration to register
-                    this guest on the spot.
+                    Check spelling or register this guest directly as a walk-in.
                   </p>
+                  {(lookupName.trim() || lookupPhone.trim()) && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleSwitchToWalkIn(
+                          lookupName.trim(),
+                          lookupPhone.trim()
+                        )
+                      }
+                      className="mt-4 inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 text-sm font-bold text-white shadow-xs transition hover:bg-emerald-500"
+                    >
+                      <UserPlus className="h-4 w-4" />
+                      Register &amp; Check In as Walk-In
+                    </button>
+                  )}
                 </div>
               ) : (
                 participants.map((p) => (
@@ -835,13 +993,6 @@ export function KioskShell({
           </div>
         )}
       </main>
-
-      {/* QR Scanner Modal */}
-      <KioskQrScannerModal
-        open={qrOpen}
-        onClose={() => setQrOpen(false)}
-        onDetected={handleQrDetected}
-      />
 
       {/* PIN-Locked Exit Kiosk Modal */}
       {exitModalOpen && (

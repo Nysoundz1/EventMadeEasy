@@ -74,10 +74,15 @@ export const kioskCheckInSchema = z
   .object({
     participantId: z.string().uuid().optional(),
     ticketCode: z.string().trim().min(3).max(32).optional(),
+    fullName: z.string().trim().min(1).max(120).optional(),
+    phone: z.string().trim().min(1).max(25).optional(),
   })
-  .refine((v) => Boolean(v.participantId || v.ticketCode), {
-    message: "Provide a participant ID or ticket code.",
-  });
+  .refine(
+    (v) => Boolean(v.participantId || v.ticketCode || v.fullName || v.phone),
+    {
+      message: "Provide a participant ID, ticket code, name, or phone number.",
+    }
+  );
 
 export const adminEventSchema = z
   .object({

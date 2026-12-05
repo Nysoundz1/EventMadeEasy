@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { hasServiceRoleKey, isSupabaseConfigured } from "@/lib/env";
 import { isKioskAuthenticated } from "@/lib/kiosk-auth";
+import { buildPhoneOrFilter, sanitizeSearchTerm } from "@/lib/phone";
 
 export async function GET(
   request: Request,
@@ -23,26 +24,10 @@ export async function GET(
 
   const { searchParams } = new URL(request.url);
   const query = (searchParams.get("q") || "").trim();
+  const nameFilter = sanitizeSearchTerm(searchParams.get("name") || "");
+  const phoneFilter = (searchParams.get("phone") || "").trim();
 
   const admin = createAdminClient();
-  const { data: event, error: eventErr } = await admin
-    .from("events")
-    .select("id, slug, title, category, venue, start_date, end_date, capacity, status")
-    .eq("id", eventId)
-    .maybeSingle();
-
-  if (eventErr || !event) {
-    return NextResponse.json({ error: "Event not found." }, { status: 404 });
-  }
-
-  const { data: allStats } = await admin
-    .from("participants")
-    .select("checked_in")
-    .eq("event_id", eventId);
-
-  const registeredCount = allStats?.length ?? 0;
-  const checkedInCount = allStats?.filter((p) => p.checked_in).length ?? 0;
-
   let participantQuery = admin
     .from("participants")
     .select(
@@ -53,14 +38,49 @@ export async function GET(
     .order("full_name", { ascending: true })
     .limit(100);
 
-  if (query) {
-    const safeQ = query.replace(/[,%()]/g, "");
-    participantQuery = participantQuery.or(
-      `full_name.ilike.%${safeQ}%,phone.ilike.%${safeQ}%,ticket_code.ilike.%${safeQ}%,organization.ilike.%${safeQ}%`
-    );
+  if (nameFilter) {
+    participantQuery = participantQuery.ilike("full_name", `%${nameFilter}%`);
   }
 
-  const { data: participants, error: partErr } = await participantQuery;
+  if (phoneFilter) {
+    const phoneOr = buildPhoneOrFilter(phoneFilter);
+    if (phoneOr) {
+      participantQuery = participantQuery.or(phoneOr);
+    }
+  }
+
+  if (!nameFilter && !phoneFilter && query) {
+    const safeQ = sanitizeSearchTerm(query);
+    const phoneOr = buildPhoneOrFilter(query);
+    const clauses = [
+      `full_name.ilike.%${safeQ}%`,
+      `ticket_code.ilike.%${safeQ}%`,
+      `organization.ilike.%${safeQ}%`,
+    ];
+    if (phoneOr) clauses.push(phoneOr);
+    participantQuery = participantQuery.or(clauses.join(","));
+  }
+
+  const [
+    { data: event, error: eventErr },
+    { data: allStats },
+    { data: participants, error: partErr },
+  ] = await Promise.all([
+    admin
+      .from("events")
+      .select("id, slug, title, category, venue, start_date, end_date, capacity, status")
+      .eq("id", eventId)
+      .maybeSingle(),
+    admin.from("participants").select("checked_in").eq("event_id", eventId),
+    participantQuery,
+  ]);
+
+  if (eventErr || !event) {
+    return NextResponse.json({ error: "Event not found." }, { status: 404 });
+  }
+
+  const registeredCount = allStats?.length ?? 0;
+  const checkedInCount = allStats?.filter((p) => p.checked_in).length ?? 0;
 
   if (partErr) {
     return NextResponse.json(

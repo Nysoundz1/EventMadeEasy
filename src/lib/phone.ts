@@ -65,3 +65,41 @@ export function formatPhoneDisplay(phone: string): string {
   }
   return cleaned;
 }
+
+/**
+ * Produces normalized digit fragments for flexible database phone lookups
+ * (e.g. "024 123" matches stored "+23324123...").
+ */
+export function getPhoneSearchVariants(rawInput: string): string[] {
+  const digits = rawInput.replace(/[^0-9]/g, "");
+  if (!digits) return [];
+
+  const variants = new Set<string>([digits]);
+  if (digits.startsWith("00") && digits.length > 2) {
+    variants.add(digits.slice(2));
+  } else if (digits.startsWith("0") && digits.length > 1) {
+    variants.add(`233${digits.slice(1)}`);
+  }
+
+  return Array.from(variants);
+}
+
+/**
+ * Strips PostgREST filter control characters from free-text search terms.
+ */
+export function sanitizeSearchTerm(rawInput: string): string {
+  return rawInput.replace(/[,%()_*\\]/g, "").trim();
+}
+
+/**
+ * Builds a PostgREST `.or(...)` filter matching stored E.164 phone numbers against
+ * local Ghana ("0...") or international formats.
+ */
+export function buildPhoneOrFilter(rawPhone: string): string | null {
+  const variants = getPhoneSearchVariants(rawPhone);
+  if (variants.length === 0) {
+    const fallback = rawPhone.replace(/[^a-zA-Z0-9+]/g, "");
+    return fallback ? `phone.ilike.%${fallback}%` : null;
+  }
+  return variants.map((v) => `phone.ilike.%${v}%`).join(",");
+}
