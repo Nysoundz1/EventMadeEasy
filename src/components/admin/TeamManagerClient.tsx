@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2, Shield, UserPlus, X } from "lucide-react";
+import { Loader2, Shield, Trash2, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
 import type { Profile, UserRole } from "@/types/database";
 
@@ -32,6 +32,8 @@ export function TeamManagerClient({
 }) {
   const [profiles, setProfiles] = useState<Profile[]>(initialProfiles);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [memberToDelete, setMemberToDelete] = useState<Profile | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const [addOpen, setAddOpen] = useState(false);
   const [fullName, setFullName] = useState("");
@@ -62,6 +64,32 @@ export function TeamManagerClient({
       toast.error("Network error updating role.");
     } finally {
       setUpdatingId(null);
+    }
+  }
+
+  async function handleConfirmDelete() {
+    if (!memberToDelete) return;
+    const target = memberToDelete;
+    setDeletingId(target.id);
+    try {
+      const res = await fetch(`/api/admin/team/${target.id}`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || "Could not delete team member.");
+        return;
+      }
+
+      setProfiles((prev) => prev.filter((p) => p.id !== target.id));
+      toast.success(
+        `Removed ${target.full_name || target.email || "team member"}.`
+      );
+      setMemberToDelete(null);
+    } catch {
+      toast.error("Network error while deleting team member.");
+    } finally {
+      setDeletingId(null);
     }
   }
 
@@ -130,6 +158,7 @@ export function TeamManagerClient({
                 <th className="px-6 py-3.5">Email</th>
                 <th className="px-6 py-3.5">Joined</th>
                 <th className="px-6 py-3.5 text-right">Role</th>
+                <th className="px-6 py-3.5 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -156,7 +185,11 @@ export function TeamManagerClient({
                     <select
                       aria-label={`Role for ${p.email || p.id}`}
                       value={p.role}
-                      disabled={p.id === currentUserId || updatingId === p.id}
+                      disabled={
+                        p.id === currentUserId ||
+                        updatingId === p.id ||
+                        deletingId === p.id
+                      }
                       onChange={(e) =>
                         handleRoleChange(p.id, e.target.value as UserRole)
                       }
@@ -169,12 +202,96 @@ export function TeamManagerClient({
                       ))}
                     </select>
                   </td>
+                  <td className="px-6 py-4 text-right">
+                    {p.id === currentUserId ? (
+                      <span className="text-[11px] font-medium text-slate-400">
+                        Active
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        aria-label={`Delete ${p.full_name || p.email || "team member"}`}
+                        disabled={deletingId === p.id || updatingId === p.id}
+                        onClick={() => setMemberToDelete(p)}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 disabled:opacity-50"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Delete
+                      </button>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       </div>
+
+      {/* Delete Team Member Confirmation Modal */}
+      {memberToDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-lg">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h2 className="text-lg font-bold text-slate-900">
+                  Delete Team Member
+                </h2>
+                <p className="text-xs text-slate-500">
+                  This permanently revokes their portal sign-in and role access.
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close delete confirmation"
+                disabled={Boolean(deletingId)}
+                onClick={() => setMemberToDelete(null)}
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-900">
+              <p className="font-bold text-rose-950">
+                {memberToDelete.full_name || "Unnamed User"}
+              </p>
+              <p className="mt-0.5 text-rose-800">
+                {memberToDelete.email || "No email"} &bull;{" "}
+                <span className="capitalize">{memberToDelete.role}</span>
+              </p>
+            </div>
+
+            <div className="mt-5 flex items-center justify-end gap-2.5 border-t border-slate-100 pt-4">
+              <button
+                type="button"
+                disabled={Boolean(deletingId)}
+                onClick={() => setMemberToDelete(null)}
+                className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={Boolean(deletingId)}
+                onClick={handleConfirmDelete}
+                className="inline-flex items-center gap-2 rounded-lg bg-rose-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-rose-700 disabled:opacity-50"
+              >
+                {deletingId ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    Deleting...
+                  </>
+                ) : (
+                  <>
+                    <Trash2 className="h-3.5 w-3.5" />
+                    Delete Member
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Add Team Member Modal */}
       {addOpen && (

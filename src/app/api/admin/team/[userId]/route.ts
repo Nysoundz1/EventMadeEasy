@@ -1,12 +1,16 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireApiRole } from "@/lib/auth";
+import { hasServiceRoleKey } from "@/lib/env";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { userRoleSchema } from "@/lib/validators";
 
 const updateRoleSchema = z.object({
   role: userRoleSchema,
 });
+
+const userIdSchema = z.string().uuid("Invalid team member identifier.");
 
 export async function PATCH(
   request: Request,
@@ -51,4 +55,75 @@ export async function PATCH(
   }
 
   return NextResponse.json({ profile });
+}
+
+export async function DELETE(
+  _request: Request,
+  context: { params: Promise<{ userId: string }> }
+) {
+  const { userId } = await context.params;
+  const auth = await requireApiRole(["admin"]);
+  if (!auth.ok) return auth.response;
+
+  if (!hasServiceRoleKey()) {
+    return NextResponse.json(
+      { error: "Team removal requires server-side configuration." },
+      { status: 503 }
+    );
+  }
+
+  const parsedId = userIdSchema.safeParse(userId);
+  if (!parsedId.success) {
+    return NextResponse.json(
+      { error: parsedId.error.issues[0]?.message || "Invalid user ID." },
+      { status: 400 }
+    );
+  }
+
+  if (parsedId.data === auth.profile.id) {
+    return NextResponse.json(
+      { error: "You cannot delete your own admin account." },
+      { status: 400 }
+    );
+  }
+
+  const admin = createAdminClient();
+  const { data: targetProfile } = await admin
+    .from("profiles")
+    .select("id")
+    .eq("id", parsedId.data)
+    .maybeSingle();
+
+  if (!targetProfile) {
+    return NextResponse.json(
+      { error: "Team member not found." },
+      { status: 404 }
+    );
+  }
+
+  const { error: authDeleteErr } = await admin.auth.admin.deleteUser(
+    parsedId.data
+  );
+
+  if (authDeleteErr) {
+    if (/not found/i.test(authDeleteErr.message)) {
+      const { error: profileDeleteErr } = await admin
+        .from("profiles")
+        .delete()
+        .eq("id", parsedId.data);
+      if (profileDeleteErr) {
+        return NextResponse.json(
+          { error: profileDeleteErr.message || "Failed to delete team member." },
+          { status: 500 }
+        );
+      }
+    } else {
+      return NextResponse.json(
+        { error: authDeleteErr.message || "Failed to delete team member." },
+        { status: 500 }
+      );
+    }
+  }
+
+  return NextResponse.json({ ok: true, deletedId: parsedId.data });
 }
