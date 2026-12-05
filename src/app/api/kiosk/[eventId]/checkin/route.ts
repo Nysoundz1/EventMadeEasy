@@ -2,11 +2,7 @@ import { after, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { hasServiceRoleKey, isSupabaseConfigured } from "@/lib/env";
 import { isKioskAuthenticated } from "@/lib/kiosk-auth";
-import {
-  buildPhoneOrFilter,
-  normalizePhone,
-  sanitizeSearchTerm,
-} from "@/lib/phone";
+import { normalizePhone, sanitizeSearchTerm } from "@/lib/phone";
 import { renderSmsTemplate, resolveSmsProvider } from "@/lib/sms";
 import { sendAndLogParticipantSms } from "@/lib/sms-dispatch";
 import { kioskCheckInSchema } from "@/lib/validators";
@@ -78,20 +74,30 @@ export async function POST(
       );
     }
 
-    if (safeName) {
-      participantQuery = participantQuery.ilike("full_name", `%${safeName}%`);
-    }
-
     if (rawPhone) {
       const normalized = normalizePhone(rawPhone);
-      if (normalized.valid) {
-        participantQuery = participantQuery.eq("phone", normalized.e164);
-      } else {
-        const phoneOr = buildPhoneOrFilter(rawPhone);
-        if (phoneOr) {
-          participantQuery = participantQuery.or(phoneOr);
-        }
+      if (!normalized.valid) {
+        return NextResponse.json(
+          {
+            error:
+              "Enter a full valid phone number (e.g. 024 123 4567) to check in.",
+          },
+          { status: 400 }
+        );
       }
+      participantQuery = participantQuery.eq("phone", normalized.e164);
+    } else if (safeName.length < 2) {
+      return NextResponse.json(
+        {
+          error:
+            "Enter at least 2 characters of the guest's name or enter their phone number.",
+        },
+        { status: 400 }
+      );
+    }
+
+    if (safeName) {
+      participantQuery = participantQuery.ilike("full_name", `%${safeName}%`);
     }
   }
 
@@ -143,8 +149,8 @@ export async function POST(
       return NextResponse.json(
         {
           code: "MULTIPLE_MATCHES",
-          matchesCount: matches.length,
-          error: `Found ${matches.length}${matches.length === 10 ? "+" : ""} matching guests. Tap Check In beside the right person below.`,
+          error:
+            "Multiple registrations match that name. Please enter their phone number to check in.",
         },
         { status: 409 }
       );
@@ -154,7 +160,12 @@ export async function POST(
   if (participant.checked_in) {
     return NextResponse.json({
       alreadyCheckedIn: true,
-      participant,
+      participant: {
+        id: participant.id,
+        full_name: participant.full_name,
+        checked_in: participant.checked_in,
+        checked_in_at: participant.checked_in_at,
+      },
       smsResult: null,
     });
   }
@@ -183,7 +194,12 @@ export async function POST(
   if (!updated) {
     return NextResponse.json({
       alreadyCheckedIn: true,
-      participant: { ...participant, checked_in: true },
+      participant: {
+        id: participant.id,
+        full_name: participant.full_name,
+        checked_in: true,
+        checked_in_at: participant.checked_in_at,
+      },
       smsResult: null,
     });
   }
@@ -215,7 +231,12 @@ export async function POST(
 
   return NextResponse.json({
     alreadyCheckedIn: false,
-    participant: updated,
+    participant: {
+      id: updated.id,
+      full_name: updated.full_name,
+      checked_in: updated.checked_in,
+      checked_in_at: updated.checked_in_at,
+    },
     smsResult,
   });
 }

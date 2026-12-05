@@ -56,9 +56,7 @@ export async function POST(
       .maybeSingle(),
     admin
       .from("participants")
-      .select(
-        "id, full_name, phone, organization, ticket_code, checked_in, checked_in_at"
-      )
+      .select("id, full_name, checked_in, checked_in_at")
       .eq("event_id", eventId)
       .eq("phone", phoneNorm.e164)
       .maybeSingle(),
@@ -85,8 +83,8 @@ export async function POST(
       {
         code: "PRE_REGISTERED_EXISTS",
         error: existing.checked_in
-          ? `${existing.full_name} is already registered and checked in (${existing.ticket_code}).`
-          : `${existing.full_name} is already pre-registered (${existing.ticket_code}). Tap below to check them in immediately.`,
+          ? `${existing.full_name} is already registered and checked in.`
+          : `${existing.full_name} is already pre-registered. Tap below to check them in immediately.`,
         participant: existing,
       },
       { status: 409 }

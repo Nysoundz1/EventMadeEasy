@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
-  Building2,
   CheckCircle2,
   Delete,
   Loader2,
@@ -12,6 +11,7 @@ import {
   LogOut,
   MessageSquareText,
   Phone,
+  ShieldCheck,
   Tablet,
   Ticket,
   User,
@@ -21,7 +21,6 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
-import { formatPhoneDisplay } from "@/lib/phone";
 import { cn, formatEventDateRange } from "@/lib/utils";
 import type { EventStatus } from "@/types/database";
 
@@ -37,17 +36,16 @@ interface KioskEventInfo {
   status: EventStatus;
 }
 
-interface KioskParticipant {
+interface PreRegisteredPrompt {
   id: string;
   full_name: string;
-  phone: string;
-  email: string | null;
-  organization: string | null;
-  ticket_code: string;
-  registration_source: string;
   checked_in: boolean;
-  checked_in_at: string | null;
-  welcome_sms_sent: boolean;
+}
+
+interface ExpressSuccessState {
+  fullName: string;
+  alreadyCheckedIn: boolean;
+  smsStatus: string | null;
 }
 
 interface WalkInSuccessState {
@@ -74,8 +72,6 @@ export function KioskShell({
     checkedInCount: 0,
     capacity: event.capacity,
   });
-  const [participants, setParticipants] = useState<KioskParticipant[]>([]);
-  const [loadingState, setLoadingState] = useState(initialUnlocked);
 
   // Walk-in form state
   const [fullName, setFullName] = useState("");
@@ -88,12 +84,14 @@ export function KioskShell({
     null
   );
   const [preRegisteredPrompt, setPreRegisteredPrompt] =
-    useState<KioskParticipant | null>(null);
+    useState<PreRegisteredPrompt | null>(null);
 
   // Express check-in state
   const [lookupName, setLookupName] = useState("");
   const [lookupPhone, setLookupPhone] = useState("");
   const [checkingInId, setCheckingInId] = useState<string | null>(null);
+  const [expressSuccess, setExpressSuccess] =
+    useState<ExpressSuccessState | null>(null);
   const [expressNotice, setExpressNotice] = useState<{
     type: "multiple" | "not_found";
     message: string;
@@ -106,35 +104,25 @@ export function KioskShell({
   const [exitPin, setExitPin] = useState("");
   const [exiting, setExiting] = useState(false);
 
-  const fetchState = useCallback(
-    async (nameVal = "", phoneVal = "") => {
-      if (!unlocked) return;
-      try {
-        const url = new URL(
-          `/api/kiosk/${event.id}/state`,
-          window.location.origin
-        );
-        if (nameVal.trim()) url.searchParams.set("name", nameVal.trim());
-        if (phoneVal.trim()) url.searchParams.set("phone", phoneVal.trim());
-        const res = await fetch(url.toString(), { cache: "no-store" });
+  const fetchState = useCallback(async () => {
+    if (!unlocked) return;
+    try {
+      const res = await fetch(`/api/kiosk/${event.id}/state`, {
+        cache: "no-store",
+      });
 
-        if (res.status === 401) {
-          setUnlocked(false);
-          return;
-        }
-        if (!res.ok) return;
-
-        const data = await res.json();
-        setStats(data.stats);
-        setParticipants(data.participants || []);
-      } catch {
-        // Keep current state on brief network glitch
-      } finally {
-        setLoadingState(false);
+      if (res.status === 401) {
+        setUnlocked(false);
+        return;
       }
-    },
-    [event.id, unlocked]
-  );
+      if (!res.ok) return;
+
+      const data = await res.json();
+      setStats(data.stats);
+    } catch {
+      // Keep current state on brief network glitch
+    }
+  }, [event.id, unlocked]);
 
   useEffect(() => {
     if (!unlocked) return;
@@ -142,15 +130,9 @@ export function KioskShell({
 
     async function syncKiosk() {
       try {
-        const url = new URL(
-          `/api/kiosk/${event.id}/state`,
-          window.location.origin
-        );
-        if (lookupName.trim()) url.searchParams.set("name", lookupName.trim());
-        if (lookupPhone.trim()) {
-          url.searchParams.set("phone", lookupPhone.trim());
-        }
-        const res = await fetch(url.toString(), { cache: "no-store" });
+        const res = await fetch(`/api/kiosk/${event.id}/state`, {
+          cache: "no-store",
+        });
         if (!active) return;
 
         if (res.status === 401) {
@@ -162,29 +144,21 @@ export function KioskShell({
         const data = await res.json();
         if (!active) return;
         setStats(data.stats);
-        setParticipants(data.participants || []);
       } catch {
         // Keep current state on brief network glitch
-      } finally {
-        if (active) setLoadingState(false);
       }
     }
 
-    const hasFilters = Boolean(lookupName.trim() || lookupPhone.trim());
-    const debounce = setTimeout(() => {
-      void syncKiosk();
-    }, hasFilters ? 180 : 0);
-
+    void syncKiosk();
     const interval = setInterval(() => {
       void syncKiosk();
     }, 15000);
 
     return () => {
       active = false;
-      clearTimeout(debounce);
       clearInterval(interval);
     };
-  }, [event.id, unlocked, lookupName, lookupPhone]);
+  }, [event.id, unlocked]);
 
   // Auto-reset walk-in confirmation after 3 seconds
   useEffect(() => {
@@ -194,6 +168,15 @@ export function KioskShell({
     }, 3000);
     return () => clearTimeout(timer);
   }, [walkInSuccess]);
+
+  // Auto-reset express check-in confirmation after 3 seconds so next guest sees a blank form
+  useEffect(() => {
+    if (!expressSuccess) return;
+    const timer = setTimeout(() => {
+      setExpressSuccess(null);
+    }, 3000);
+    return () => clearTimeout(timer);
+  }, [expressSuccess]);
 
   async function handleUnlock(e?: React.FormEvent) {
     e?.preventDefault();
@@ -294,7 +277,7 @@ export function KioskShell({
       setEmail("");
       setOrganization("");
       setOverrideCapacity(false);
-      fetchState(lookupName, lookupPhone);
+      fetchState();
     } catch {
       toast.error("Network error during walk-in check-in.");
     } finally {
@@ -333,12 +316,11 @@ export function KioskShell({
           type: "multiple",
           message:
             data.error ||
-            "Multiple guests match. Tap Check In next to the right person below.",
+            "Multiple registrations match that name. Please enter their phone number to check in.",
           name: lookupName.trim(),
           phone: lookupPhone.trim(),
         });
-        toast.info("Multiple matching guests found — pick one below.");
-        fetchState(lookupName, lookupPhone);
+        toast.info("Multiple matches found — enter phone number to check in.");
         return;
       }
 
@@ -348,9 +330,7 @@ export function KioskShell({
       }
 
       if (data.alreadyCheckedIn) {
-        toast.info(
-          `${data.participant.full_name} was already checked in (${data.participant.ticket_code}).`
-        );
+        toast.info(`${data.participant.full_name} was already checked in.`);
       } else {
         const smsNote =
           data.smsResult?.status === "mocked"
@@ -363,6 +343,14 @@ export function KioskShell({
         toast.success(`Checked in ${data.participant.full_name}!${smsNote}`);
       }
 
+      if (!payload.participantId) {
+        setExpressSuccess({
+          fullName: data.participant.full_name,
+          alreadyCheckedIn: Boolean(data.alreadyCheckedIn),
+          smsStatus: data.smsResult?.status || null,
+        });
+      }
+
       setPreRegisteredPrompt(null);
       setExpressNotice(null);
       setLookupName("");
@@ -371,7 +359,7 @@ export function KioskShell({
       setPhone("");
       setEmail("");
       setOrganization("");
-      fetchState("", "");
+      fetchState();
     } catch {
       toast.error("Network error during check-in.");
     } finally {
@@ -676,16 +664,7 @@ export function KioskShell({
                         Already Pre-Registered
                       </p>
                       <p className="mt-1 text-lg font-bold text-indigo-950">
-                        {preRegisteredPrompt.full_name} &bull;{" "}
-                        <span className="font-mono">
-                          {preRegisteredPrompt.ticket_code}
-                        </span>
-                      </p>
-                      <p className="text-xs text-slate-600">
-                        {formatPhoneDisplay(preRegisteredPrompt.phone)}
-                        {preRegisteredPrompt.organization
-                          ? ` • ${preRegisteredPrompt.organization}`
-                          : ""}
+                        {preRegisteredPrompt.full_name}
                       </p>
                     </div>
                     {preRegisteredPrompt.checked_in ? (
@@ -796,200 +775,166 @@ export function KioskShell({
         {/* EXPRESS CHECK-IN MODE */}
         {mode === "express" && (
           <div className="mt-6 space-y-5">
-            <form
-              onSubmit={handleDirectExpressCheckIn}
-              className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row"
-            >
-              <div className="relative flex-1">
-                <User className="pointer-events-none absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="text"
-                  value={lookupName}
-                  onChange={(e) => {
-                    setLookupName(e.target.value);
-                    setExpressNotice(null);
-                  }}
-                  placeholder="Guest Name (e.g. Kwame Boateng)"
-                  className="h-14 w-full rounded-2xl border border-slate-200 bg-slate-50 pr-10 pl-12 text-base text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none"
-                />
-                {lookupName && (
-                  <button
-                    type="button"
-                    aria-label="Clear name"
-                    onClick={() => {
-                      setLookupName("");
-                      setExpressNotice(null);
-                    }}
-                    className="absolute top-1/2 right-3 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                )}
-              </div>
-
-              <div className="relative flex-1">
-                <Phone className="pointer-events-none absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="tel"
-                  value={lookupPhone}
-                  onChange={(e) => {
-                    setLookupPhone(e.target.value);
-                    setExpressNotice(null);
-                  }}
-                  placeholder="Phone Number (e.g. 024 123 4567)"
-                  className="h-14 w-full rounded-2xl border border-slate-200 bg-slate-50 pr-10 pl-12 text-base text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none"
-                />
-                {lookupPhone && (
-                  <button
-                    type="button"
-                    aria-label="Clear phone"
-                    onClick={() => {
-                      setLookupPhone("");
-                      setExpressNotice(null);
-                    }}
-                    className="absolute top-1/2 right-3 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                )}
-              </div>
-
-              <button
-                type="submit"
-                disabled={
-                  checkingInId === "direct-lookup" ||
-                  (!lookupName.trim() && !lookupPhone.trim())
-                }
-                className="inline-flex h-14 shrink-0 items-center justify-center gap-2.5 rounded-2xl bg-indigo-950 px-6 text-sm font-bold text-white shadow-sm transition hover:bg-indigo-900 disabled:opacity-50"
-              >
-                {checkingInId === "direct-lookup" ? (
-                  <Loader2 className="h-5 w-5 animate-spin text-emerald-400" />
-                ) : (
-                  <UserCheck className="h-5 w-5 text-emerald-400" />
-                )}
-                Check In
-              </button>
-            </form>
-
-            {expressNotice?.type === "multiple" && (
-              <div className="rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4 text-sm font-semibold text-amber-950">
-                {expressNotice.message}
-              </div>
-            )}
-
-            {expressNotice?.type === "not_found" && (
-              <div className="flex flex-col justify-between gap-4 rounded-2xl border-2 border-indigo-200 bg-indigo-50 p-5 sm:flex-row sm:items-center">
-                <div>
-                  <p className="text-sm font-bold text-indigo-950">
-                    No pre-registered guest found
-                  </p>
-                  <p className="mt-0.5 text-xs text-slate-600">
-                    {expressNotice.message} Register them as a walk-in with their
-                    entered details pre-filled.
-                  </p>
+            {expressSuccess ? (
+              <div className="flex min-h-[360px] flex-col items-center justify-center rounded-2xl border border-emerald-400 bg-emerald-600 p-8 text-center text-white">
+                <div className="flex h-20 w-20 items-center justify-center rounded-full bg-white text-emerald-600 shadow-lg">
+                  <CheckCircle2 className="h-12 w-12" />
                 </div>
+                <h2 className="mt-6 text-3xl font-extrabold tracking-tight">
+                  {expressSuccess.alreadyCheckedIn
+                    ? `Already Checked In, ${expressSuccess.fullName}`
+                    : `Welcome, ${expressSuccess.fullName}!`}
+                </h2>
+                <p className="mt-2 text-base text-emerald-100">
+                  {expressSuccess.alreadyCheckedIn
+                    ? "Your attendance was already verified."
+                    : expressSuccess.smsStatus === "mocked"
+                      ? "Checked in successfully & Welcome SMS logged (Mock mode)."
+                      : expressSuccess.smsStatus === "queued"
+                        ? "Checked in successfully & Welcome SMS queued for delivery."
+                        : "Checked in successfully."}
+                </p>
+
+                <p className="mt-6 text-xs text-emerald-100">
+                  Resetting screen automatically for the next guest...
+                </p>
                 <button
                   type="button"
-                  onClick={() =>
-                    handleSwitchToWalkIn(expressNotice.name, expressNotice.phone)
-                  }
-                  className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 text-sm font-bold text-white shadow-xs transition hover:bg-emerald-500"
+                  onClick={() => setExpressSuccess(null)}
+                  className="mt-4 rounded-xl bg-white/20 px-5 py-2.5 text-sm font-semibold text-white hover:bg-white/30"
                 >
-                  <UserPlus className="h-4 w-4" />
-                  Register &amp; Check In as Walk-In
+                  Check In Next Guest Now
                 </button>
               </div>
-            )}
+            ) : (
+              <>
+                <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
+                    <div>
+                      <h2 className="text-lg font-bold text-indigo-950">
+                        Pre-Registered Guest Check-In
+                      </h2>
+                      <p className="text-xs text-slate-500">
+                        Enter your full name or phone number to verify and check
+                        in privately.
+                      </p>
+                    </div>
+                    <div className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
+                      <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+                      Guest Directory Hidden
+                    </div>
+                  </div>
 
-            <div className="space-y-3">
-              {loadingState && participants.length === 0 ? (
-                <div className="flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white py-16 text-sm text-slate-500">
-                  <Loader2 className="h-5 w-5 animate-spin text-indigo-600" />
-                  Loading attendee list...
+                  <form
+                    onSubmit={handleDirectExpressCheckIn}
+                    className="mt-4 flex flex-col gap-3 sm:flex-row"
+                  >
+                    <div className="relative flex-1">
+                      <User className="pointer-events-none absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 text-slate-400" />
+                      <input
+                        type="text"
+                        value={lookupName}
+                        onChange={(e) => {
+                          setLookupName(e.target.value);
+                          setExpressNotice(null);
+                        }}
+                        placeholder="Guest Name (e.g. Kwame Boateng)"
+                        className="h-14 w-full rounded-2xl border border-slate-200 bg-slate-50 pr-10 pl-12 text-base text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none"
+                      />
+                      {lookupName && (
+                        <button
+                          type="button"
+                          aria-label="Clear name"
+                          onClick={() => {
+                            setLookupName("");
+                            setExpressNotice(null);
+                          }}
+                          className="absolute top-1/2 right-3 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="relative flex-1">
+                      <Phone className="pointer-events-none absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 text-slate-400" />
+                      <input
+                        type="tel"
+                        value={lookupPhone}
+                        onChange={(e) => {
+                          setLookupPhone(e.target.value);
+                          setExpressNotice(null);
+                        }}
+                        placeholder="Phone Number (e.g. 024 123 4567)"
+                        className="h-14 w-full rounded-2xl border border-slate-200 bg-slate-50 pr-10 pl-12 text-base text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none"
+                      />
+                      {lookupPhone && (
+                        <button
+                          type="button"
+                          aria-label="Clear phone"
+                          onClick={() => {
+                            setLookupPhone("");
+                            setExpressNotice(null);
+                          }}
+                          className="absolute top-1/2 right-3 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      )}
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={
+                        checkingInId === "direct-lookup" ||
+                        (!lookupName.trim() && !lookupPhone.trim())
+                      }
+                      className="inline-flex h-14 shrink-0 items-center justify-center gap-2.5 rounded-2xl bg-indigo-950 px-6 text-sm font-bold text-white shadow-sm transition hover:bg-indigo-900 disabled:opacity-50"
+                    >
+                      {checkingInId === "direct-lookup" ? (
+                        <Loader2 className="h-5 w-5 animate-spin text-emerald-400" />
+                      ) : (
+                        <UserCheck className="h-5 w-5 text-emerald-400" />
+                      )}
+                      Check In
+                    </button>
+                  </form>
                 </div>
-              ) : participants.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
-                  <p className="text-base font-semibold text-slate-800">
-                    No matching participants found
-                  </p>
-                  <p className="mt-1 text-sm text-slate-500">
-                    Check spelling or register this guest directly as a walk-in.
-                  </p>
-                  {(lookupName.trim() || lookupPhone.trim()) && (
+
+                {expressNotice?.type === "multiple" && (
+                  <div className="rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4 text-sm font-semibold text-amber-950">
+                    {expressNotice.message}
+                  </div>
+                )}
+
+                {expressNotice?.type === "not_found" && (
+                  <div className="flex flex-col justify-between gap-4 rounded-2xl border-2 border-indigo-200 bg-indigo-50 p-5 sm:flex-row sm:items-center">
+                    <div>
+                      <p className="text-sm font-bold text-indigo-950">
+                        No pre-registered guest found
+                      </p>
+                      <p className="mt-0.5 text-xs text-slate-600">
+                        {expressNotice.message} Register them as a walk-in with
+                        their entered details pre-filled.
+                      </p>
+                    </div>
                     <button
                       type="button"
                       onClick={() =>
                         handleSwitchToWalkIn(
-                          lookupName.trim(),
-                          lookupPhone.trim()
+                          expressNotice.name,
+                          expressNotice.phone
                         )
                       }
-                      className="mt-4 inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 text-sm font-bold text-white shadow-xs transition hover:bg-emerald-500"
+                      className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 text-sm font-bold text-white shadow-xs transition hover:bg-emerald-500"
                     >
                       <UserPlus className="h-4 w-4" />
                       Register &amp; Check In as Walk-In
                     </button>
-                  )}
-                </div>
-              ) : (
-                participants.map((p) => (
-                  <div
-                    key={p.id}
-                    className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:flex-row sm:items-center sm:p-5"
-                  >
-                    <div className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-base font-bold text-indigo-950">
-                          {p.full_name}
-                        </h3>
-                        <span className="rounded-lg bg-slate-100 px-2 py-0.5 font-mono text-xs font-semibold text-slate-700">
-                          {p.ticket_code}
-                        </span>
-                        {p.checked_in && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
-                            <CheckCircle2 className="h-3.5 w-3.5" />
-                            Checked In
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
-                        <span>{formatPhoneDisplay(p.phone)}</span>
-                        {p.organization && (
-                          <span className="flex items-center gap-1">
-                            <Building2 className="h-3.5 w-3.5 text-slate-400" />
-                            {p.organization}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="shrink-0">
-                      {p.checked_in ? (
-                        <div className="inline-flex h-12 items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-5 text-sm font-semibold text-emerald-800">
-                          <CheckCircle2 className="h-4 w-4" />
-                          Verified
-                        </div>
-                      ) : (
-                        <button
-                          type="button"
-                          disabled={checkingInId === p.id}
-                          onClick={() => handleCheckIn({ participantId: p.id })}
-                          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 text-sm font-bold text-white shadow-xs transition hover:bg-emerald-500 disabled:opacity-60 sm:w-auto"
-                        >
-                          {checkingInId === p.id ? (
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                          ) : (
-                            <UserCheck className="h-4 w-4" />
-                          )}
-                          Check In
-                        </button>
-                      )}
-                    </div>
                   </div>
-                ))
-              )}
-            </div>
+                )}
+              </>
+            )}
           </div>
         )}
       </main>
