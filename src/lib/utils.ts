@@ -41,9 +41,12 @@ export function recommendTablets(expectedGuests: number): number {
 
 const EVENT_TIME_ZONE = "Africa/Accra";
 
-export function formatEventDateRange(startIso: string, endIso: string): string {
+export function formatEventDateRange(
+  startIso: string,
+  _endIso?: string
+): string {
+  void _endIso;
   const start = new Date(startIso);
-  const end = new Date(endIso);
   if (Number.isNaN(start.getTime())) return "Date TBA";
 
   const dateFmt = new Intl.DateTimeFormat("en-GH", {
@@ -60,21 +63,7 @@ export function formatEventDateRange(startIso: string, endIso: string): string {
     timeZone: EVENT_TIME_ZONE,
   });
 
-  const startDate = dateFmt.format(start);
-  const startTime = timeFmt.format(start);
-
-  if (Number.isNaN(end.getTime()) || start.getTime() === end.getTime()) {
-    return `${startDate} • ${startTime}`;
-  }
-
-  const endDate = dateFmt.format(end);
-  const endTime = timeFmt.format(end);
-
-  if (startDate === endDate) {
-    return `${startDate} • ${startTime} – ${endTime}`;
-  }
-
-  return `${startDate}, ${startTime} – ${endDate}, ${endTime}`;
+  return `${dateFmt.format(start)} • ${timeFmt.format(start)}`;
 }
 
 export function formatShortDate(iso: string): string {
