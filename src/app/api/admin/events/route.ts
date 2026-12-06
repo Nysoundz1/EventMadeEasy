@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireApiRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { slugify } from "@/lib/utils";
+import { parseEventDateTimeIso, slugify } from "@/lib/utils";
 import { adminEventSchema } from "@/lib/validators";
 
 export async function POST(request: Request) {
@@ -60,8 +60,8 @@ export async function POST(request: Request) {
       category: parsed.data.category,
       description: parsed.data.description,
       venue: parsed.data.venue,
-      start_date: new Date(parsed.data.startDate).toISOString(),
-      end_date: new Date(parsed.data.endDate).toISOString(),
+      start_date: parseEventDateTimeIso(parsed.data.startDate),
+      end_date: parseEventDateTimeIso(parsed.data.endDate),
       banner_url: parsed.data.bannerUrl || null,
       capacity: parsed.data.capacity,
       is_published: parsed.data.isPublished,

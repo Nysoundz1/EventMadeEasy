@@ -22,6 +22,7 @@ interface RegistrationSuccess {
   event_title: string;
   venue: string;
   start_date: string;
+  end_date?: string;
   smsStatus: string;
 }
 
@@ -167,7 +168,12 @@ export function PublicRegistrationForm({
           <div className="mt-4 space-y-1 text-xs text-slate-500">
             <p className="font-semibold text-slate-700">{ticket.event_title}</p>
             <p>{ticket.venue}</p>
-            <p>{formatEventDateRange(ticket.start_date, ticket.start_date)}</p>
+            <p>
+              {formatEventDateRange(
+                ticket.start_date,
+                ticket.end_date || ticket.start_date
+              )}
+            </p>
           </div>
         </div>
 

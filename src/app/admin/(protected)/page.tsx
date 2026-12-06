@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { getCurrentUserProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { formatShortDate } from "@/lib/utils";
+import { formatEventDateRange } from "@/lib/utils";
 import type { BookingInquiry, EventRecord } from "@/types/database";
 
 export const dynamic = "force-dynamic";
@@ -263,7 +263,7 @@ export default async function AdminOverviewPage({
                         {event.status.toUpperCase()}
                       </span>
                       <span className="text-xs text-slate-400">
-                        {formatShortDate(event.start_date)}
+                        {formatEventDateRange(event.start_date, event.end_date)}
                       </span>
                     </div>
                     <p className="mt-1 text-sm font-bold text-indigo-950">

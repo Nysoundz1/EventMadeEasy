@@ -39,28 +39,42 @@ export function recommendTablets(expectedGuests: number): number {
   return Math.max(1, Math.ceil(expectedGuests / 150));
 }
 
+const EVENT_TIME_ZONE = "Africa/Accra";
+
 export function formatEventDateRange(startIso: string, endIso: string): string {
   const start = new Date(startIso);
   const end = new Date(endIso);
   if (Number.isNaN(start.getTime())) return "Date TBA";
 
-  const sameDay = start.toDateString() === end.toDateString();
   const dateFmt = new Intl.DateTimeFormat("en-GH", {
     weekday: "short",
     month: "short",
     day: "numeric",
     year: "numeric",
+    timeZone: EVENT_TIME_ZONE,
   });
   const timeFmt = new Intl.DateTimeFormat("en-GH", {
     hour: "numeric",
     minute: "2-digit",
+    hour12: true,
+    timeZone: EVENT_TIME_ZONE,
   });
 
-  if (Number.isNaN(end.getTime()) || sameDay) {
-    return `${dateFmt.format(start)} • ${timeFmt.format(start)} – ${timeFmt.format(end)}`;
+  const startDate = dateFmt.format(start);
+  const startTime = timeFmt.format(start);
+
+  if (Number.isNaN(end.getTime()) || start.getTime() === end.getTime()) {
+    return `${startDate} • ${startTime}`;
   }
 
-  return `${dateFmt.format(start)} – ${dateFmt.format(end)}`;
+  const endDate = dateFmt.format(end);
+  const endTime = timeFmt.format(end);
+
+  if (startDate === endDate) {
+    return `${startDate} • ${startTime} – ${endTime}`;
+  }
+
+  return `${startDate}, ${startTime} – ${endDate}, ${endTime}`;
 }
 
 export function formatShortDate(iso: string): string {
@@ -70,6 +84,7 @@ export function formatShortDate(iso: string): string {
     month: "short",
     day: "numeric",
     year: "numeric",
+    timeZone: EVENT_TIME_ZONE,
   }).format(d);
 }
 
@@ -79,7 +94,32 @@ export function formatTimeOnly(iso: string): string {
   return new Intl.DateTimeFormat("en-GH", {
     hour: "2-digit",
     minute: "2-digit",
+    timeZone: EVENT_TIME_ZONE,
   }).format(d);
+}
+
+export function formatDateTimeInputValue(iso?: string): string {
+  if (!iso) return "";
+  const normalized = iso.trim().replace(/([+-]\d{2})$/, "$1:00");
+  const d = new Date(normalized);
+  if (Number.isNaN(d.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(
+    d.getUTCDate()
+  )}T${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
+}
+
+export function parseEventDateTimeIso(value: string): string {
+  const trimmed = value.trim();
+  if (!trimmed) return "";
+  // HTML datetime-local has no offset; treat Ghana events consistently as GMT/UTC+0
+  const hasOffset = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(trimmed);
+  const candidate =
+    !hasOffset && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(trimmed)
+      ? `${trimmed.length === 16 ? `${trimmed}:00` : trimmed}Z`
+      : trimmed;
+  const parsed = new Date(candidate);
+  return Number.isNaN(parsed.getTime()) ? trimmed : parsed.toISOString();
 }
 
 export function getCategoryTheme(category: EventCategory | string): {

@@ -23,7 +23,12 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { EventBannerArtwork } from "@/components/EventBannerArtwork";
-import { formatEventDateRange, slugify } from "@/lib/utils";
+import {
+  formatDateTimeInputValue,
+  formatEventDateRange,
+  parseEventDateTimeIso,
+  slugify,
+} from "@/lib/utils";
 import type {
   EventCategory,
   EventStatus,
@@ -40,16 +45,6 @@ const CATEGORIES: EventCategory[] = [
 ];
 
 const STATUSES: EventStatus[] = ["upcoming", "live", "completed"];
-
-function toLocalDateTimeInput(iso?: string): string {
-  if (!iso) return "";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(
-    d.getHours()
-  )}:${pad(d.getMinutes())}`;
-}
 
 export function EventsManagerClient({
   initialEvents,
@@ -109,11 +104,11 @@ export function EventsManagerClient({
     setVenue("");
     setDescription("");
     const tomorrow = new Date(Date.now() + 86400000);
-    tomorrow.setHours(9, 0, 0, 0);
+    tomorrow.setUTCHours(9, 0, 0, 0);
     const tomorrowEnd = new Date(tomorrow);
-    tomorrowEnd.setHours(17, 0, 0, 0);
-    setStartDate(toLocalDateTimeInput(tomorrow.toISOString()));
-    setEndDate(toLocalDateTimeInput(tomorrowEnd.toISOString()));
+    tomorrowEnd.setUTCHours(17, 0, 0, 0);
+    setStartDate(formatDateTimeInputValue(tomorrow.toISOString()));
+    setEndDate(formatDateTimeInputValue(tomorrowEnd.toISOString()));
     setCapacity(250);
     setStatus("upcoming");
     setIsPublished(true);
@@ -139,8 +134,8 @@ export function EventsManagerClient({
     setCategory(event.category);
     setVenue(event.venue);
     setDescription(event.description || "");
-    setStartDate(toLocalDateTimeInput(event.start_date));
-    setEndDate(toLocalDateTimeInput(event.end_date));
+    setStartDate(formatDateTimeInputValue(event.start_date));
+    setEndDate(formatDateTimeInputValue(event.end_date));
     setCapacity(event.capacity);
     setStatus(event.status);
     setIsPublished(event.is_published);
@@ -202,8 +197,8 @@ export function EventsManagerClient({
       category,
       venue,
       description,
-      startDate,
-      endDate,
+      startDate: parseEventDateTimeIso(startDate),
+      endDate: parseEventDateTimeIso(endDate),
       capacity,
       status,
       isPublished,

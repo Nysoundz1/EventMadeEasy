@@ -52,7 +52,7 @@ export async function POST(request: Request) {
     admin
       .from("events")
       .select(
-        "id, title, venue, start_date, capacity, is_published, status, registration_sms_template"
+        "id, title, venue, start_date, end_date, capacity, is_published, status, registration_sms_template"
       )
       .eq("id", parsed.data.eventId)
       .maybeSingle(),
@@ -167,6 +167,7 @@ export async function POST(request: Request) {
         event_title: event.title,
         venue: event.venue,
         start_date: event.start_date,
+        end_date: event.end_date,
       },
       smsStatus,
     },
