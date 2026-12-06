@@ -109,3 +109,34 @@ export interface EventWithStats extends EventRecord {
   checked_in_count: number;
   sms_sent_count: number;
 }
+
+export type PortfolioEntryType = "event" | "portfolio";
+
+export interface PortfolioItem {
+  id: string;
+  slug: string;
+  entry_type: PortfolioEntryType;
+  title: string;
+  category: string;
+  client_name: string;
+  venue: string;
+  event_date: string | null;
+  summary: string;
+  story: string;
+  impact_highlights: string[];
+  services_delivered: string[];
+  cover_image_url: string | null;
+  gallery_urls: string[];
+  video_url: string | null;
+  is_featured: boolean;
+  is_published: boolean;
+  display_order: number;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type PublicPortfolioItem = Omit<
+  PortfolioItem,
+  "created_by" | "updated_at"
+>;

@@ -171,3 +171,84 @@ export const bootstrapAdminSchema = z.object({
 export const createTeamMemberSchema = bootstrapAdminSchema.extend({
   role: userRoleSchema,
 });
+
+function isSafeHttpUrl(value: string): boolean {
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
+const optionalHttpUrlSchema = z
+  .string()
+  .trim()
+  .refine((val) => val === "" || isSafeHttpUrl(val), {
+    message: "Must be a valid http:// or https:// URL.",
+  })
+  .optional()
+  .default("");
+
+export const portfolioEntryTypeSchema = z.enum(["event", "portfolio"]);
+
+export const adminPortfolioSchema = z.object({
+  entryType: portfolioEntryTypeSchema,
+  title: z
+    .string()
+    .trim()
+    .min(3, "Title must be at least 3 characters.")
+    .max(160),
+  slug: z
+    .string()
+    .trim()
+    .min(3, "URL slug must be at least 3 characters.")
+    .max(160)
+    .regex(
+      /^[a-z0-9-]+$/,
+      "Slug may only contain lowercase letters, numbers, and hyphens."
+    ),
+  category: z
+    .string()
+    .trim()
+    .min(2, "Category is required.")
+    .max(60),
+  clientName: z.string().trim().max(160).optional().default(""),
+  venue: z.string().trim().max(200).optional().default(""),
+  eventDate: z
+    .string()
+    .trim()
+    .refine(
+      (val) => val === "" || /^\d{4}-\d{2}-\d{2}$/.test(val),
+      "Event date must be in YYYY-MM-DD format."
+    )
+    .optional()
+    .default(""),
+  summary: z.string().trim().max(400).optional().default(""),
+  story: z.string().trim().max(8000).optional().default(""),
+  impactHighlights: z
+    .array(z.string().trim().min(1).max(80))
+    .max(6, "Maximum 6 impact highlights allowed.")
+    .optional()
+    .default([]),
+  servicesDelivered: z
+    .array(z.string().trim().min(1).max(60))
+    .max(8, "Maximum 8 services tags allowed.")
+    .optional()
+    .default([]),
+  coverImageUrl: optionalHttpUrlSchema,
+  galleryUrls: z
+    .array(
+      z
+        .string()
+        .trim()
+        .refine(isSafeHttpUrl, "Each gallery photo must be a valid URL.")
+    )
+    .max(6, "Maximum 6 gallery photos allowed.")
+    .optional()
+    .default([]),
+  videoUrl: optionalHttpUrlSchema,
+  isFeatured: z.boolean().optional().default(false),
+  isPublished: z.boolean().optional().default(true),
+  displayOrder: z.coerce.number().int().min(0).max(9999).optional().default(0),
+});

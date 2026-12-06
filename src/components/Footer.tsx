@@ -49,6 +49,11 @@ export function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/portfolio" className="hover:text-white">
+                  Portfolio &amp; Past Events
+                </Link>
+              </li>
+              <li>
                 <Link href="/book" className="hover:text-white">
                   Book Hardware &amp; Team
                 </Link>

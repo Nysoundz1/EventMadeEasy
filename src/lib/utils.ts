@@ -141,6 +141,18 @@ export function getCategoryTheme(category: EventCategory | string): {
         badge: "bg-emerald-50 text-emerald-800 border-emerald-200",
         accent: "text-emerald-700",
       };
+    case "Digital Solutions":
+      return {
+        gradient: "from-sky-950 via-blue-900 to-indigo-950",
+        badge: "bg-sky-50 text-sky-800 border-sky-200",
+        accent: "text-sky-700",
+      };
+    case "Hardware & Kiosks":
+      return {
+        gradient: "from-slate-950 via-blue-950 to-cyan-900",
+        badge: "bg-cyan-50 text-cyan-800 border-cyan-200",
+        accent: "text-cyan-700",
+      };
     case "Social":
     default:
       return {
@@ -149,6 +161,86 @@ export function getCategoryTheme(category: EventCategory | string): {
         accent: "text-rose-700",
       };
   }
+}
+
+export function formatPortfolioDate(dateStr?: string | null): string {
+  if (!dateStr) return "";
+  const isoDay = dateStr.trim().slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(isoDay)) {
+    return formatShortDate(dateStr);
+  }
+  const d = new Date(`${isoDay}T12:00:00Z`);
+  if (Number.isNaN(d.getTime())) return dateStr;
+  return new Intl.DateTimeFormat("en-GH", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: EVENT_TIME_ZONE,
+  }).format(d);
+}
+
+export type ParsedVideoEmbed =
+  | { kind: "youtube"; embedUrl: string; href: string }
+  | { kind: "vimeo"; embedUrl: string; href: string }
+  | { kind: "external"; href: string };
+
+export function parseVideoEmbed(
+  rawUrl?: string | null
+): ParsedVideoEmbed | null {
+  if (!rawUrl || !rawUrl.trim()) return null;
+
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl.trim());
+  } catch {
+    return null;
+  }
+
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+    return null;
+  }
+
+  const host = parsed.hostname.toLowerCase().replace(/^www\./, "");
+  const segments = parsed.pathname.split("/").filter(Boolean);
+
+  if (host === "youtu.be" && segments[0]) {
+    const id = segments[0].replace(/[^a-zA-Z0-9_-]/g, "");
+    if (id.length >= 6) {
+      return {
+        kind: "youtube",
+        embedUrl: `https://www.youtube-nocookie.com/embed/${id}`,
+        href: parsed.toString(),
+      };
+    }
+  }
+
+  if (host === "youtube.com" || host === "m.youtube.com") {
+    let id = parsed.searchParams.get("v") || "";
+    if (!id && (segments[0] === "shorts" || segments[0] === "embed" || segments[0] === "live") && segments[1]) {
+      id = segments[1];
+    }
+    id = id.replace(/[^a-zA-Z0-9_-]/g, "");
+    if (id.length >= 6) {
+      return {
+        kind: "youtube",
+        embedUrl: `https://www.youtube-nocookie.com/embed/${id}`,
+        href: parsed.toString(),
+      };
+    }
+  }
+
+  if (host === "vimeo.com" || host === "player.vimeo.com") {
+    const numericSegment = [...segments].reverse().find((seg) => /^\d+$/.test(seg));
+    if (numericSegment) {
+      return {
+        kind: "vimeo",
+        embedUrl: `https://player.vimeo.com/video/${numericSegment}`,
+        href: parsed.toString(),
+      };
+    }
+  }
+
+  return { kind: "external", href: parsed.toString() };
 }
 
 export function buildWhatsAppUrl(phoneDigits: string, message: string): string {

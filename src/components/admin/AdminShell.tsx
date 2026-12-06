@@ -7,6 +7,7 @@ import {
   BookOpenCheck,
   CalendarDays,
   ExternalLink,
+  Images,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -45,6 +46,13 @@ export function AdminShell({
       icon: CalendarDays,
       exact: false,
       roles: ["admin", "staff", "organizer"],
+    },
+    {
+      label: "Portfolio",
+      href: "/admin/portfolio",
+      icon: Images,
+      exact: false,
+      roles: ["admin"],
     },
     {
       label: "Booking Inquiries",

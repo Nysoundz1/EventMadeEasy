@@ -9,6 +9,10 @@ import {
 import { Footer } from "@/components/Footer";
 import { KeyFeaturesShowcase } from "@/components/KeyFeaturesShowcase";
 import { Navbar } from "@/components/Navbar";
+import { PortfolioCard } from "@/components/PortfolioCard";
+import { getFeaturedPortfolioItems } from "@/lib/data";
+
+export const dynamic = "force-dynamic";
 
 const WHY_CHOOSE_ITEMS = [
   {
@@ -37,7 +41,9 @@ const WHY_CHOOSE_ITEMS = [
   },
 ];
 
-export default function HomePage() {
+export default async function HomePage() {
+  const featuredPortfolio = await getFeaturedPortfolioItems(4);
+
   return (
     <div className="flex min-h-screen flex-col bg-white">
       <Navbar />
@@ -151,6 +157,68 @@ export default function HomePage() {
                 </Link>
               </div>
             </div>
+          </div>
+        </section>
+
+        {/* Events Been Part Of & Portfolio Showcase */}
+        <section
+          id="portfolio"
+          className="border-b border-slate-200 bg-white py-16 sm:py-20"
+        >
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+              <div className="max-w-2xl">
+                <p className="text-xs font-semibold uppercase tracking-wider text-indigo-700">
+                  Our Track Record
+                </p>
+                <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-[#2568A8] sm:text-3xl">
+                  Events We&apos;ve Been Part Of &amp; Portfolio
+                </h2>
+                <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
+                  See how organizers and brands deploy EventWithNexGenDS kiosks,
+                  live registration, and automated SMS across real events.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5">
+                <Link
+                  href="/portfolio?type=event"
+                  className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
+                >
+                  Events Part Of
+                </Link>
+                <Link
+                  href="/portfolio?type=portfolio"
+                  className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
+                >
+                  Portfolio Projects
+                </Link>
+                <Link
+                  href="/portfolio"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-950 px-4 py-2 text-xs font-semibold text-white transition hover:bg-indigo-900"
+                >
+                  View Full Portfolio
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+            </div>
+
+            {featuredPortfolio.length > 0 ? (
+              <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                {featuredPortfolio.map((item) => (
+                  <PortfolioCard key={item.id} item={item} compact />
+                ))}
+              </div>
+            ) : (
+              <div className="mt-8 rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-6 py-12 text-center">
+                <p className="text-sm font-semibold text-slate-800">
+                  Portfolio highlights coming soon
+                </p>
+                <p className="mt-1 text-xs text-slate-500">
+                  Featured past events and client deployments will appear here.
+                </p>
+              </div>
+            )}
           </div>
         </section>
 
