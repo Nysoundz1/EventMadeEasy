@@ -103,16 +103,15 @@ export async function POST(
       ticket_code: participant.ticket_code,
     });
 
-    after(() =>
-      sendAndLogParticipantSms({
-        to: participant.phone,
-        body,
-        eventId: event.id,
-        participantId: participant.id,
-        messageType: isWelcome ? "welcome" : "registration",
-        markWelcomeSentOnSuccess: isWelcome,
-      })
-    );
+    const smsTask = sendAndLogParticipantSms({
+      to: participant.phone,
+      body,
+      eventId: event.id,
+      participantId: participant.id,
+      messageType: isWelcome ? "welcome" : "registration",
+      markWelcomeSentOnSuccess: isWelcome,
+    });
+    after(() => smsTask);
   }
 
   return NextResponse.json({ participant }, { status: 201 });

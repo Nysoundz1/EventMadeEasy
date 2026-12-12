@@ -4,7 +4,7 @@ import { requireApiRole } from "@/lib/auth";
 import { parseCsv } from "@/lib/csv";
 import { hasServiceRoleKey, isSupabaseConfigured } from "@/lib/env";
 import { normalizePhone } from "@/lib/phone";
-import { renderSmsTemplate, sendBulkSms } from "@/lib/sms";
+import { sendTemplatedBulkSms } from "@/lib/sms";
 import { chunkExecute } from "@/lib/sms-dispatch";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { generateTicketCode, isUuid } from "@/lib/utils";
@@ -236,36 +236,32 @@ export async function POST(
 
   let smsSentCount = 0;
   if (parsed.data.sendRegistrationSms && insertedParticipants.length > 0) {
-    const rendered = insertedParticipants.map((p) => ({
-      participant: p,
-      body: renderSmsTemplate(event.registration_sms_template, {
-        name: p.full_name,
-        event_name: event.title,
-        ticket_code: p.ticket_code,
-      }),
-    }));
-
-    const smsResults = await sendBulkSms(
-      rendered.map(({ participant, body }) => ({
-        to: participant.phone,
-        body,
-        eventId: event.id,
-        participantId: participant.id,
-        messageType: "registration",
-      }))
+    const { results: smsResults, renderedBodies } = await sendTemplatedBulkSms(
+      {
+        template: event.registration_sms_template,
+        eventTitle: event.title,
+        recipients: insertedParticipants.map((p) => ({
+          to: p.phone,
+          name: p.full_name,
+          ticketCode: p.ticket_code,
+          eventId: event.id,
+          participantId: p.id,
+          messageType: "registration",
+        })),
+      }
     );
 
-    const logs = rendered.map(({ participant, body }, idx) => {
+    const logs = insertedParticipants.map((p, idx) => {
       const res = smsResults[idx];
       if (res.status === "sent" || res.status === "mocked") {
         smsSentCount += 1;
       }
       return {
         event_id: event.id,
-        participant_id: participant.id,
-        recipient_phone: participant.phone,
+        participant_id: p.id,
+        recipient_phone: p.phone,
         message_type: "registration" as const,
-        message_body: body,
+        message_body: renderedBodies[idx],
         provider: res.provider,
         status: res.status,
         provider_response: res.response,
@@ -273,15 +269,12 @@ export async function POST(
     });
 
     if (logs.length > 0) {
-      after(async () => {
-        try {
-          await chunkExecute(logs, 500, (logChunk) =>
-            admin.from("sms_logs").insert(logChunk)
-          );
-        } catch (err) {
-          console.error("[CSV IMPORT SMS LOGGING ERROR]", err);
-        }
+      const logsTask = chunkExecute(logs, 500, (logChunk) =>
+        admin.from("sms_logs").insert(logChunk)
+      ).catch((err) => {
+        console.error("[CSV IMPORT SMS LOGGING ERROR]", err);
       });
+      after(() => logsTask);
     }
   }
 

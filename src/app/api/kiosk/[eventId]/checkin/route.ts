@@ -221,16 +221,15 @@ export async function POST(
       ticket_code: updated.ticket_code,
     });
 
-    after(() =>
-      sendAndLogParticipantSms({
-        to: updated.phone,
-        body: smsBody,
-        eventId: event.id,
-        participantId: updated.id,
-        messageType: "welcome",
-        markWelcomeSentOnSuccess: true,
-      })
-    );
+    const smsTask = sendAndLogParticipantSms({
+      to: updated.phone,
+      body: smsBody,
+      eventId: event.id,
+      participantId: updated.id,
+      messageType: "welcome",
+      markWelcomeSentOnSuccess: true,
+    });
+    after(() => smsTask);
   }
 
   return NextResponse.json({

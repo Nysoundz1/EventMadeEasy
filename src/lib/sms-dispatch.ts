@@ -19,20 +19,33 @@ export interface DispatchParticipantSmsInput {
 export async function sendAndLogParticipantSms(
   input: DispatchParticipantSmsInput
 ): Promise<SendSmsResult> {
-  const smsResult = await sendSms({
-    to: input.to,
-    body: input.body,
-    eventId: input.eventId,
-    participantId: input.participantId,
-    messageType: input.messageType,
-  });
+  try {
+    const smsResult = await sendSms({
+      to: input.to,
+      body: input.body,
+      eventId: input.eventId,
+      participantId: input.participantId,
+      messageType: input.messageType,
+    });
 
-  await recordSmsLogAndStatus({
-    ...input,
-    smsResult,
-  });
+    await recordSmsLogAndStatus({
+      ...input,
+      smsResult,
+    });
 
-  return smsResult;
+    return smsResult;
+  } catch (err) {
+    const errorMsg =
+      err instanceof Error ? err.message : "Unexpected SMS dispatch error.";
+    console.error("[SMS DISPATCH ERROR]", err);
+    return {
+      ok: false,
+      provider: "mock",
+      status: "failed",
+      response: { error: errorMsg },
+      error: errorMsg,
+    };
+  }
 }
 
 /**

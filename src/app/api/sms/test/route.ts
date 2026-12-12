@@ -12,20 +12,6 @@ export async function POST(request: Request) {
   const auth = await requireApiRole(["admin", "staff"]);
   if (!auth.ok) return auth.response;
 
-  const staffLimit = await rateLimitAction({
-    key: `test-sms:user:${auth.profile.id}`,
-    action: "consume",
-    maxAttempts: 15,
-    windowSeconds: 600,
-    blockSeconds: 300,
-  });
-  if (!staffLimit.allowed) {
-    return tooManyRequestsResponse(
-      "Too many test SMS sent in a short window. Please wait a few minutes.",
-      staffLimit.retryAfterSeconds
-    );
-  }
-
   let rawBody: unknown;
   try {
     rawBody = await request.json();
@@ -46,18 +32,36 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: phoneNorm.error }, { status: 400 });
   }
 
+  const [staffLimit, eventCheck] = await Promise.all([
+    rateLimitAction({
+      key: `test-sms:user:${auth.profile.id}`,
+      action: "consume",
+      maxAttempts: 15,
+      windowSeconds: 600,
+      blockSeconds: 300,
+    }),
+    parsed.data.eventId && hasServiceRoleKey()
+      ? createAdminClient()
+          .from("events")
+          .select("id")
+          .eq("id", parsed.data.eventId)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
+
+  if (!staffLimit.allowed) {
+    return tooManyRequestsResponse(
+      "Too many test SMS sent in a short window. Please wait a few minutes.",
+      staffLimit.retryAfterSeconds
+    );
+  }
+
   let verifiedEventId: string | null = null;
   if (parsed.data.eventId && hasServiceRoleKey()) {
-    const admin = createAdminClient();
-    const { data: ev } = await admin
-      .from("events")
-      .select("id")
-      .eq("id", parsed.data.eventId)
-      .maybeSingle();
-    if (!ev) {
+    if (!eventCheck.data) {
       return NextResponse.json({ error: "Event not found." }, { status: 404 });
     }
-    verifiedEventId = ev.id;
+    verifiedEventId = eventCheck.data.id;
   }
 
   const result = await sendSms({
@@ -68,17 +72,15 @@ export async function POST(request: Request) {
   });
 
   if (verifiedEventId) {
-    const targetEventId = verifiedEventId;
-    after(() =>
-      recordSmsLogAndStatus({
-        eventId: targetEventId,
-        participantId: null,
-        to: phoneNorm.e164,
-        messageType: "custom",
-        body: parsed.data.message,
-        smsResult: result,
-      })
-    );
+    const logTask = recordSmsLogAndStatus({
+      eventId: verifiedEventId,
+      participantId: null,
+      to: phoneNorm.e164,
+      messageType: "custom",
+      body: parsed.data.message,
+      smsResult: result,
+    });
+    after(() => logTask);
   }
 
   if (!result.ok) {

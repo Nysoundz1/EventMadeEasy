@@ -25,20 +25,6 @@ export async function POST(request: Request) {
     );
   }
 
-  const ipLimit = await rateLimitAction({
-    key: `reg:ip:${getClientIp(request)}`,
-    action: "consume",
-    maxAttempts: 12,
-    windowSeconds: 600,
-    blockSeconds: 600,
-  });
-  if (!ipLimit.allowed) {
-    return tooManyRequestsResponse(
-      "Too many registration attempts. Please wait a few minutes and try again.",
-      ipLimit.retryAfterSeconds
-    );
-  }
-
   let rawBody: unknown;
   try {
     rawBody = await request.json();
@@ -62,26 +48,28 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: phoneNorm.error }, { status: 400 });
   }
 
-  const phoneLimit = await rateLimitAction({
-    key: `reg:phone:${phoneNorm.e164}`,
-    action: "consume",
-    maxAttempts: 5,
-    windowSeconds: 3600,
-    blockSeconds: 1800,
-  });
-  if (!phoneLimit.allowed) {
-    return tooManyRequestsResponse(
-      "Too many registration requests for this phone number. Please try again later.",
-      phoneLimit.retryAfterSeconds
-    );
-  }
-
   const admin = createAdminClient();
   const [
+    ipLimit,
+    phoneLimit,
     { data: event, error: eventErr },
     { data: existing },
     { count: registeredCount },
   ] = await Promise.all([
+    rateLimitAction({
+      key: `reg:ip:${getClientIp(request)}`,
+      action: "consume",
+      maxAttempts: 12,
+      windowSeconds: 600,
+      blockSeconds: 600,
+    }),
+    rateLimitAction({
+      key: `reg:phone:${phoneNorm.e164}`,
+      action: "consume",
+      maxAttempts: 5,
+      windowSeconds: 3600,
+      blockSeconds: 1800,
+    }),
     admin
       .from("events")
       .select(
@@ -100,6 +88,20 @@ export async function POST(request: Request) {
       .select("id", { count: "exact", head: true })
       .eq("event_id", parsed.data.eventId),
   ]);
+
+  if (!ipLimit.allowed) {
+    return tooManyRequestsResponse(
+      "Too many registration attempts. Please wait a few minutes and try again.",
+      ipLimit.retryAfterSeconds
+    );
+  }
+
+  if (!phoneLimit.allowed) {
+    return tooManyRequestsResponse(
+      "Too many registration requests for this phone number. Please try again later.",
+      phoneLimit.retryAfterSeconds
+    );
+  }
 
   if (eventErr || !event || !event.is_published) {
     return NextResponse.json({ error: "Event not found." }, { status: 404 });
@@ -180,15 +182,14 @@ export async function POST(request: Request) {
     ticket_code: participant.ticket_code,
   });
 
-  after(() =>
-    sendAndLogParticipantSms({
-      to: participant.phone,
-      body: smsBody,
-      eventId: event.id,
-      participantId: participant.id,
-      messageType: "registration",
-    })
-  );
+  const smsTask = sendAndLogParticipantSms({
+    to: participant.phone,
+    body: smsBody,
+    eventId: event.id,
+    participantId: participant.id,
+    messageType: "registration",
+  });
+  after(() => smsTask);
 
   return NextResponse.json(
     {

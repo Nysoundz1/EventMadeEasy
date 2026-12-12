@@ -32,19 +32,6 @@ export async function POST(
     return NextResponse.json({ error: "Kiosk session expired or locked." }, { status: 401 });
   }
 
-  const walkinLimit = await rateLimitAction({
-    key: `kiosk-walkin:${getClientIp(request)}:${eventId}`,
-    action: "consume",
-    maxAttempts: 40,
-    windowSeconds: 60,
-  });
-  if (!walkinLimit.allowed) {
-    return tooManyRequestsResponse(
-      "Too many walk-in submissions in a short time. Please pause briefly.",
-      walkinLimit.retryAfterSeconds
-    );
-  }
-
   let rawBody: unknown;
   try {
     rawBody = await request.json();
@@ -67,10 +54,17 @@ export async function POST(
 
   const admin = createAdminClient();
   const [
+    walkinLimit,
     { data: event, error: eventErr },
     { data: existing },
     { count: registeredCount },
   ] = await Promise.all([
+    rateLimitAction({
+      key: `kiosk-walkin:${getClientIp(request)}:${eventId}`,
+      action: "consume",
+      maxAttempts: 40,
+      windowSeconds: 60,
+    }),
     admin
       .from("events")
       .select("id, title, capacity, status, welcome_sms_template")
@@ -87,6 +81,13 @@ export async function POST(
       .select("id", { count: "exact", head: true })
       .eq("event_id", eventId),
   ]);
+
+  if (!walkinLimit.allowed) {
+    return tooManyRequestsResponse(
+      "Too many walk-in submissions in a short time. Please pause briefly.",
+      walkinLimit.retryAfterSeconds
+    );
+  }
 
   if (eventErr || !event) {
     return NextResponse.json({ error: "Event not found." }, { status: 404 });
@@ -166,16 +167,15 @@ export async function POST(
     ticket_code: participant.ticket_code,
   });
 
-  after(() =>
-    sendAndLogParticipantSms({
-      to: participant.phone,
-      body: smsBody,
-      eventId: event.id,
-      participantId: participant.id,
-      messageType: "welcome",
-      markWelcomeSentOnSuccess: true,
-    })
-  );
+  const smsTask = sendAndLogParticipantSms({
+    to: participant.phone,
+    body: smsBody,
+    eventId: event.id,
+    participantId: participant.id,
+    messageType: "welcome",
+    markWelcomeSentOnSuccess: true,
+  });
+  after(() => smsTask);
 
   return NextResponse.json(
     {

@@ -1,7 +1,7 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { requireApiRole } from "@/lib/auth";
 import { hasServiceRoleKey } from "@/lib/env";
-import { renderSmsTemplate, sendBulkSms } from "@/lib/sms";
+import { sendTemplatedBulkSms } from "@/lib/sms";
 import { chunkExecute } from "@/lib/sms-dispatch";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { thankYouBlastSchema } from "@/lib/validators";
@@ -81,35 +81,26 @@ export async function POST(request: Request) {
     });
   }
 
-  const renderedPayloads = recipients.map((recipient) => {
-    const messageBody = renderSmsTemplate(parsed.data.template, {
-      name: recipient.full_name,
-      event_name: event.title,
-      ticket_code: recipient.ticket_code,
-    });
-    return {
-      recipient,
-      messageBody,
-    };
-  });
-
-  const smsResults = await sendBulkSms(
-    renderedPayloads.map(({ recipient, messageBody }) => ({
+  const { results: smsResults, renderedBodies } = await sendTemplatedBulkSms({
+    template: parsed.data.template,
+    eventTitle: event.title,
+    recipients: recipients.map((recipient) => ({
       to: recipient.phone,
-      body: messageBody,
+      name: recipient.full_name,
+      ticketCode: recipient.ticket_code,
       eventId: event.id,
       participantId: recipient.id,
       messageType: "thank_you",
-    }))
-  );
+    })),
+  });
 
-  const results = renderedPayloads.map(({ recipient, messageBody }, idx) => {
+  const results = recipients.map((recipient, idx) => {
     const smsResult = smsResults[idx];
     return {
       participantId: recipient.id,
       fullName: recipient.full_name,
       phone: recipient.phone,
-      messageBody,
+      messageBody: renderedBodies[idx],
       provider: smsResult.provider,
       status: smsResult.status,
       response: smsResult.response,
@@ -133,17 +124,19 @@ export async function POST(request: Request) {
     provider_response: r.response,
   }));
 
-  await Promise.all([
-    chunkExecute(succeededIds, 500, (idChunk) =>
-      admin
-        .from("participants")
-        .update({ thank_you_sms_sent: true })
-        .in("id", idChunk)
-    ),
-    chunkExecute(logRows, 500, (logChunk) =>
-      admin.from("sms_logs").insert(logChunk)
-    ),
-  ]);
+  const logsTask = chunkExecute(logRows, 500, (logChunk) =>
+    admin.from("sms_logs").insert(logChunk)
+  ).catch((err) => {
+    console.error("[THANK YOU SMS LOGGING ERROR]", err);
+  });
+  after(() => logsTask);
+
+  await chunkExecute(succeededIds, 500, (idChunk) =>
+    admin
+      .from("participants")
+      .update({ thank_you_sms_sent: true })
+      .in("id", idChunk)
+  );
 
   const sentCount = results.filter((r) => r.status === "sent").length;
   const mockedCount = results.filter((r) => r.status === "mocked").length;

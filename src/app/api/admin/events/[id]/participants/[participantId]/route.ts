@@ -107,16 +107,15 @@ export async function PATCH(
       ticket_code: updated.ticket_code,
     });
 
-    after(() =>
-      sendAndLogParticipantSms({
-        to: updated.phone,
-        body,
-        eventId: event.id,
-        participantId: updated.id,
-        messageType: "welcome",
-        markWelcomeSentOnSuccess: true,
-      })
-    );
+    const smsTask = sendAndLogParticipantSms({
+      to: updated.phone,
+      body,
+      eventId: event.id,
+      participantId: updated.id,
+      messageType: "welcome",
+      markWelcomeSentOnSuccess: true,
+    });
+    after(() => smsTask);
   }
 
   return NextResponse.json({ participant: updated, smsResult });

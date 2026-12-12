@@ -2,13 +2,23 @@ import type { SmsMessageType, SmsStatus } from "@/types/database";
 
 export type SmsProviderName = "mock" | "arkesel" | "hubtel";
 
-const SMS_REQUEST_TIMEOUT_MS = 12_000;
+const SMS_REQUEST_TIMEOUT_MS = 8_000;
+const SMS_TRANSIENT_RETRY_DELAY_MS = 150;
 const ARKESEL_BULK_CHUNK_SIZE = 500;
-const DEFAULT_SMS_CONCURRENCY = 25;
+const DEFAULT_SMS_CONCURRENCY = 35;
 
 export interface SendSmsParams {
   to: string;
   body: string;
+  eventId?: string | null;
+  participantId?: string | null;
+  messageType?: SmsMessageType;
+}
+
+export interface TemplatedBulkRecipient {
+  to: string;
+  name: string;
+  ticketCode?: string | null;
   eventId?: string | null;
   participantId?: string | null;
   messageType?: SmsMessageType;
@@ -53,13 +63,49 @@ export function renderSmsTemplate(
     .replace(/\{ticket_code\}/gi, (variables.ticket_code || "").trim());
 }
 
+/**
+ * Converts `{name}` / `{ticket_code}` templates to Arkesel's `<%var%>` syntax
+ * while inlining shared `event_name` directly into the message text.
+ */
+export function compileArkeselTemplate(
+  template: string,
+  eventName: string
+): {
+  message: string;
+  usesName: boolean;
+  usesTicketCode: boolean;
+} {
+  let usesName = false;
+  let usesTicketCode = false;
+
+  const message = template.replace(
+    /\{(name|event_name|ticket_code)\}/gi,
+    (_, rawKey: string) => {
+      const key = rawKey.toLowerCase();
+      if (key === "event_name") {
+        return eventName.trim();
+      }
+      if (key === "name") {
+        usesName = true;
+        return "<%name%>";
+      }
+      if (key === "ticket_code") {
+        usesTicketCode = true;
+        return "<%ticket_code%>";
+      }
+      return "";
+    }
+  );
+
+  return { message, usesName, usesTicketCode };
+}
+
 export function calculateSmsSegments(message: string): {
   length: number;
   segments: number;
   encoding: "GSM-7" | "Unicode";
   remainingInSegment: number;
 } {
-  // Check for non-GSM-7 characters (e.g. emojis, curly quotes, accented characters outside GSM-7)
   const gsm7Basic =
     /^[@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞ ÆæßÉ !"#¤%&'()*+,\-./0-9:;<=>?¡A-ZÄÖÑÜ§¿a-zäöñüà^{}\\[~\]|€]*$/;
   const isGsm = gsm7Basic.test(message);
@@ -151,7 +197,7 @@ export async function sendBulkSms(
   }
 
   if (provider === "hubtel") {
-    return runWithConcurrency(items, Math.min(concurrency, 20), (item) =>
+    return runWithConcurrency(items, Math.min(concurrency, 30), (item) =>
       sendViaHubtel(item.to.trim(), item.body, senderId)
     );
   }
@@ -198,6 +244,144 @@ export async function sendBulkSms(
   return results;
 }
 
+/**
+ * High-speed personalized bulk SMS sender.
+ * When using Arkesel with personalized `{name}` / `{ticket_code}` variables, sends up to
+ * 500 personalized recipients per single HTTP request via `/api/v2/sms/template/send`,
+ * falling back cleanly to `sendBulkSms` if template validation is rejected.
+ */
+export async function sendTemplatedBulkSms(options: {
+  template: string;
+  eventTitle: string;
+  recipients: TemplatedBulkRecipient[];
+  concurrency?: number;
+}): Promise<{
+  results: SendSmsResult[];
+  renderedBodies: string[];
+}> {
+  const { template, eventTitle, recipients } = options;
+  const concurrency = options.concurrency ?? DEFAULT_SMS_CONCURRENCY;
+
+  const renderedBodies = recipients.map((rec) =>
+    renderSmsTemplate(template, {
+      name: rec.name,
+      event_name: eventTitle,
+      ticket_code: rec.ticketCode,
+    })
+  );
+
+  if (recipients.length === 0) {
+    return { results: [], renderedBodies };
+  }
+
+  const provider = resolveSmsProvider();
+  const senderId = getSmsSenderId();
+
+  if (provider !== "arkesel") {
+    const results = await sendBulkSms(
+      recipients.map((rec, idx) => ({
+        to: rec.to,
+        body: renderedBodies[idx],
+        eventId: rec.eventId,
+        participantId: rec.participantId,
+        messageType: rec.messageType,
+      })),
+      concurrency
+    );
+    return { results, renderedBodies };
+  }
+
+  const compiled = compileArkeselTemplate(template, eventTitle);
+
+  // If no per-recipient variables appear, standard `/sms/send` already packs 500 recipients/request cleanly.
+  if (!compiled.usesName && !compiled.usesTicketCode) {
+    const results = await sendBulkSms(
+      recipients.map((rec, idx) => ({
+        to: rec.to,
+        body: renderedBodies[idx],
+        eventId: rec.eventId,
+        participantId: rec.participantId,
+        messageType: rec.messageType,
+      })),
+      concurrency
+    );
+    return { results, renderedBodies };
+  }
+
+  // Partition into chunks of up to 500 unique phone numbers (object keys must be unique per request)
+  type ChunkItem = {
+    index: number;
+    phoneNoPlus: string;
+    vars: Record<string, string>;
+  };
+
+  const chunks: ChunkItem[][] = [];
+  let currentChunk: ChunkItem[] = [];
+  let seenPhones = new Set<string>();
+
+  recipients.forEach((rec, index) => {
+    const phoneNoPlus = rec.to.trim().replace(/^\+/, "");
+    const vars: Record<string, string> = {};
+    if (compiled.usesName) {
+      vars.name = rec.name.trim() || "Guest";
+    }
+    if (compiled.usesTicketCode) {
+      vars.ticket_code = (rec.ticketCode || "").trim();
+    }
+
+    if (
+      currentChunk.length >= ARKESEL_BULK_CHUNK_SIZE ||
+      seenPhones.has(phoneNoPlus)
+    ) {
+      if (currentChunk.length > 0) {
+        chunks.push(currentChunk);
+      }
+      currentChunk = [];
+      seenPhones = new Set<string>();
+    }
+
+    seenPhones.add(phoneNoPlus);
+    currentChunk.push({ index, phoneNoPlus, vars });
+  });
+
+  if (currentChunk.length > 0) {
+    chunks.push(currentChunk);
+  }
+
+  const results = new Array<SendSmsResult>(recipients.length);
+
+  await runWithConcurrency(chunks, Math.min(concurrency, 12), async (chunk) => {
+    const templateAttempt = await sendViaArkeselTemplateBatch(
+      chunk,
+      compiled.message,
+      senderId
+    );
+
+    if (templateAttempt.fallbackRequired) {
+      const fallbackResults = await sendBulkSms(
+        chunk.map((entry) => ({
+          to: recipients[entry.index].to,
+          body: renderedBodies[entry.index],
+          eventId: recipients[entry.index].eventId,
+          participantId: recipients[entry.index].participantId,
+          messageType: recipients[entry.index].messageType,
+        })),
+        concurrency
+      );
+      chunk.forEach((entry, offset) => {
+        results[entry.index] = fallbackResults[offset];
+      });
+      return;
+    }
+
+    chunk.forEach((entry, offset) => {
+      results[entry.index] = templateAttempt.results[offset];
+    });
+  });
+
+  return { results, renderedBodies };
+}
+
 function createMockResult(senderId: string, recipient: string): SendSmsResult {
   return {
     ok: true,
@@ -222,6 +406,108 @@ function formatErrorMessage(err: unknown, fallback: string): string {
   return fallback;
 }
 
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function fetchJsonWithFastRetry(
+  url: string,
+  init: Omit<RequestInit, "signal">
+): Promise<{
+  res: Response;
+  data: Record<string, unknown>;
+}> {
+  let lastErr: unknown;
+
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await fetch(url, {
+        ...init,
+        signal: AbortSignal.timeout(SMS_REQUEST_TIMEOUT_MS),
+      });
+
+      const isTransientStatus =
+        res.status === 502 || res.status === 503 || res.status === 504;
+      if (isTransientStatus && attempt === 0) {
+        await res.arrayBuffer().catch(() => undefined);
+        await sleep(SMS_TRANSIENT_RETRY_DELAY_MS);
+        continue;
+      }
+
+      const data = (await res.json().catch(() => ({}))) as Record<
+        string,
+        unknown
+      >;
+      return { res, data };
+    } catch (err) {
+      lastErr = err;
+      if (attempt === 0) {
+        await sleep(SMS_TRANSIENT_RETRY_DELAY_MS);
+        continue;
+      }
+      throw err;
+    }
+  }
+
+  throw lastErr;
+}
+
+function mapArkeselSuccessResponse(
+  resStatus: number,
+  data: Record<string, unknown>,
+  formattedRecipients: string[]
+): SendSmsResult[] {
+  const entries = Array.isArray(data.data) ? data.data : null;
+  if (entries && entries.length > 0) {
+    const deliveredByPhone = new Map<string, Record<string, unknown>>();
+    for (const entry of entries) {
+      if (entry && typeof entry === "object") {
+        const rec = entry as Record<string, unknown>;
+        const normalizedRec = String(rec.recipient ?? "")
+          .trim()
+          .replace(/^\+/, "");
+        if (normalizedRec) {
+          deliveredByPhone.set(normalizedRec, rec);
+        }
+      }
+    }
+
+    if (deliveredByPhone.size > 0) {
+      return formattedRecipients.map((phone) => {
+        const matched = deliveredByPhone.get(phone);
+        if (matched) {
+          return {
+            ok: true,
+            provider: "arkesel",
+            status: "sent",
+            response: {
+              httpStatus: resStatus,
+              status: data.status,
+              data: [matched],
+              sms_balance: data.sms_balance,
+              main_balance: data.main_balance,
+            },
+          };
+        }
+        return {
+          ok: false,
+          provider: "arkesel",
+          status: "failed",
+          response: { httpStatus: resStatus, ...data },
+          error: "Recipient was omitted or rejected by Arkesel.",
+        };
+      });
+    }
+  }
+
+  return formattedRecipients.map(() => ({
+    ok: true,
+    provider: "arkesel",
+    status: "sent",
+    response: { httpStatus: resStatus, ...data },
+  }));
+}
+
 async function sendViaArkeselBatch(
   recipientsE164: string[],
   message: string,
@@ -233,21 +519,22 @@ async function sendViaArkeselBatch(
   );
 
   try {
-    const res = await fetch("https://sms.arkesel.com/api/v2/sms/send", {
-      method: "POST",
-      headers: {
-        "api-key": apiKey,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        sender: senderId,
-        message,
-        recipients: formattedRecipients,
-      }),
-      signal: AbortSignal.timeout(SMS_REQUEST_TIMEOUT_MS),
-    });
+    const { res, data } = await fetchJsonWithFastRetry(
+      "https://sms.arkesel.com/api/v2/sms/send",
+      {
+        method: "POST",
+        headers: {
+          "api-key": apiKey,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          sender: senderId,
+          message,
+          recipients: formattedRecipients,
+        }),
+      }
+    );
 
-    const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
     const ok = res.ok && data.status !== "error";
 
     if (!ok) {
@@ -263,55 +550,7 @@ async function sendViaArkeselBatch(
       }));
     }
 
-    const entries = Array.isArray(data.data) ? data.data : null;
-    if (entries && entries.length > 0) {
-      const deliveredByPhone = new Map<string, Record<string, unknown>>();
-      for (const entry of entries) {
-        if (entry && typeof entry === "object") {
-          const rec = entry as Record<string, unknown>;
-          const normalizedRec = String(rec.recipient ?? "")
-            .trim()
-            .replace(/^\+/, "");
-          if (normalizedRec) {
-            deliveredByPhone.set(normalizedRec, rec);
-          }
-        }
-      }
-
-      if (deliveredByPhone.size > 0) {
-        return formattedRecipients.map((phone) => {
-          const matched = deliveredByPhone.get(phone);
-          if (matched) {
-            return {
-              ok: true,
-              provider: "arkesel",
-              status: "sent",
-              response: {
-                httpStatus: res.status,
-                status: data.status,
-                data: [matched],
-                sms_balance: data.sms_balance,
-                main_balance: data.main_balance,
-              },
-            };
-          }
-          return {
-            ok: false,
-            provider: "arkesel",
-            status: "failed",
-            response: { httpStatus: res.status, ...data },
-            error: "Recipient was omitted or rejected by Arkesel.",
-          };
-        });
-      }
-    }
-
-    return formattedRecipients.map(() => ({
-      ok: true,
-      provider: "arkesel",
-      status: "sent",
-      response: { httpStatus: res.status, ...data },
-    }));
+    return mapArkeselSuccessResponse(res.status, data, formattedRecipients);
   } catch (err) {
     const messageErr = formatErrorMessage(
       err,
@@ -324,6 +563,87 @@ async function sendViaArkeselBatch(
       response: { error: messageErr },
       error: messageErr,
     }));
+  }
+}
+
+async function sendViaArkeselTemplateBatch(
+  chunk: Array<{
+    index: number;
+    phoneNoPlus: string;
+    vars: Record<string, string>;
+  }>,
+  templateMessage: string,
+  senderId: string
+): Promise<{
+  fallbackRequired: boolean;
+  results: SendSmsResult[];
+}> {
+  const apiKey = process.env.SMS_API_KEY?.trim() || "";
+  const recipientsMap: Record<string, Record<string, string>> = {};
+  const formattedRecipients: string[] = [];
+
+  for (const item of chunk) {
+    recipientsMap[item.phoneNoPlus] = item.vars;
+    formattedRecipients.push(item.phoneNoPlus);
+  }
+
+  try {
+    const { res, data } = await fetchJsonWithFastRetry(
+      "https://sms.arkesel.com/api/v2/sms/template/send",
+      {
+        method: "POST",
+        headers: {
+          "api-key": apiKey,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          sender: senderId,
+          message: templateMessage,
+          recipients: recipientsMap,
+        }),
+      }
+    );
+
+    const ok = res.ok && data.status !== "error";
+    if (!ok) {
+      // Fallback to standard `/sms/send` only if template syntax/validation caused HTTP 400/422
+      if (res.status === 400 || res.status === 422) {
+        return { fallbackRequired: true, results: [] };
+      }
+      const errorMsg = String(
+        data.message || `Arkesel responded with HTTP ${res.status}`
+      );
+      return {
+        fallbackRequired: false,
+        results: formattedRecipients.map(() => ({
+          ok: false,
+          provider: "arkesel",
+          status: "failed",
+          response: { httpStatus: res.status, ...data },
+          error: errorMsg,
+        })),
+      };
+    }
+
+    return {
+      fallbackRequired: false,
+      results: mapArkeselSuccessResponse(res.status, data, formattedRecipients),
+    };
+  } catch (err) {
+    const messageErr = formatErrorMessage(
+      err,
+      "Network error calling Arkesel template API"
+    );
+    return {
+      fallbackRequired: false,
+      results: formattedRecipients.map(() => ({
+        ok: false,
+        provider: "arkesel",
+        status: "failed",
+        response: { error: messageErr },
+        error: messageErr,
+      })),
+    };
   }
 }
 
@@ -361,21 +681,22 @@ async function sendViaHubtel(
   const formattedRecipient = recipientE164.replace(/^\+/, "");
 
   try {
-    const res = await fetch("https://smsc.hubtel.com/v1/messages/send", {
-      method: "POST",
-      headers: {
-        Authorization: `Basic ${basicAuth}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        From: senderId,
-        To: formattedRecipient,
-        Content: message,
-      }),
-      signal: AbortSignal.timeout(SMS_REQUEST_TIMEOUT_MS),
-    });
+    const { res, data } = await fetchJsonWithFastRetry(
+      "https://smsc.hubtel.com/v1/messages/send",
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Basic ${basicAuth}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          From: senderId,
+          To: formattedRecipient,
+          Content: message,
+        }),
+      }
+    );
 
-    const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
     const ok = res.ok;
 
     return {
