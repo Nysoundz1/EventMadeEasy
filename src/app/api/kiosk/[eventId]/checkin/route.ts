@@ -1,7 +1,7 @@
 import { after, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { hasServiceRoleKey, isSupabaseConfigured } from "@/lib/env";
-import { isKioskAuthenticated } from "@/lib/kiosk-auth";
+import { isKioskAuthenticated, isValidUuid } from "@/lib/kiosk-auth";
 import { normalizePhone, sanitizeSearchTerm } from "@/lib/phone";
 import { renderSmsTemplate, resolveSmsProvider } from "@/lib/sms";
 import { sendAndLogParticipantSms } from "@/lib/sms-dispatch";
@@ -18,6 +18,10 @@ export async function POST(
   context: { params: Promise<{ eventId: string }> }
 ) {
   const { eventId } = await context.params;
+
+  if (!isValidUuid(eventId)) {
+    return NextResponse.json({ error: "Invalid event ID." }, { status: 400 });
+  }
 
   if (!isSupabaseConfigured() || !hasServiceRoleKey()) {
     return NextResponse.json({ error: "Database not configured." }, { status: 503 });

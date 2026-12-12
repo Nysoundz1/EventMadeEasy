@@ -20,7 +20,15 @@ export async function PATCH(
   const auth = await requireApiRole(["admin"]);
   if (!auth.ok) return auth.response;
 
-  if (userId === auth.profile.id) {
+  const parsedId = userIdSchema.safeParse(userId);
+  if (!parsedId.success) {
+    return NextResponse.json(
+      { error: parsedId.error.issues[0]?.message || "Invalid user ID." },
+      { status: 400 }
+    );
+  }
+
+  if (parsedId.data === auth.profile.id) {
     return NextResponse.json(
       { error: "You cannot change your own admin role from this panel." },
       { status: 400 }
@@ -43,14 +51,21 @@ export async function PATCH(
   const { data: profile, error } = await supabase
     .from("profiles")
     .update({ role: parsed.data.role })
-    .eq("id", userId)
+    .eq("id", parsedId.data)
     .select("id, full_name, email, role, created_at")
-    .single();
+    .maybeSingle();
 
-  if (error || !profile) {
+  if (error) {
     return NextResponse.json(
-      { error: error?.message || "Failed to update user role." },
+      { error: error.message || "Failed to update user role." },
       { status: 500 }
+    );
+  }
+
+  if (!profile) {
+    return NextResponse.json(
+      { error: "Team member not found." },
+      { status: 404 }
     );
   }
 

@@ -1,12 +1,20 @@
 import { NextResponse } from "next/server";
 import { requireApiRole } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
+import { hasServiceRoleKey } from "@/lib/env";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { parseEventDateTimeIso, slugify } from "@/lib/utils";
 import { adminEventSchema } from "@/lib/validators";
 
 export async function POST(request: Request) {
   const auth = await requireApiRole(["admin", "staff"]);
   if (!auth.ok) return auth.response;
+
+  if (!hasServiceRoleKey()) {
+    return NextResponse.json(
+      { error: "Server configuration incomplete." },
+      { status: 503 }
+    );
+  }
 
   let rawBody: unknown;
   try {
@@ -41,8 +49,8 @@ export async function POST(request: Request) {
     );
   }
 
-  const supabase = await createClient();
-  const { data: existingSlug } = await supabase
+  const admin = createAdminClient();
+  const { data: existingSlug } = await admin
     .from("events")
     .select("id")
     .eq("slug", parsed.data.slug)
@@ -52,7 +60,7 @@ export async function POST(request: Request) {
     ? `${parsed.data.slug}-${Math.floor(100 + Math.random() * 900)}`
     : parsed.data.slug;
 
-  const { data: event, error } = await supabase
+  const { data: event, error } = await admin
     .from("events")
     .insert({
       title: parsed.data.title,

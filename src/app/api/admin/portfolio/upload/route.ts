@@ -1,96 +1,10 @@
-import crypto from "crypto";
-import { NextResponse } from "next/server";
-import { requireApiRole } from "@/lib/auth";
-import { hasServiceRoleKey } from "@/lib/env";
-import { createAdminClient } from "@/lib/supabase/admin";
-
-const ALLOWED_MIME_TYPES = new Map<string, string>([
-  ["image/jpeg", "jpg"],
-  ["image/png", "png"],
-  ["image/webp", "webp"],
-  ["image/gif", "gif"],
-]);
-
-const MAX_BYTES = 5 * 1024 * 1024; // 5 MB
+import { handleSecureImageUpload } from "@/lib/upload-security";
 
 export async function POST(request: Request) {
-  const auth = await requireApiRole(["admin"]);
-  if (!auth.ok) return auth.response;
-
-  if (!hasServiceRoleKey()) {
-    return NextResponse.json(
-      {
-        error: "Image uploads require server-side storage configuration.",
-      },
-      { status: 503 }
-    );
-  }
-
-  let formData: FormData;
-  try {
-    formData = await request.formData();
-  } catch {
-    return NextResponse.json(
-      { error: "Invalid multipart form data." },
-      { status: 400 }
-    );
-  }
-
-  const file = formData.get("file");
-  if (!(file instanceof File)) {
-    return NextResponse.json(
-      { error: "Please attach an image file." },
-      { status: 400 }
-    );
-  }
-
-  const ext = ALLOWED_MIME_TYPES.get(file.type);
-  if (!ext) {
-    return NextResponse.json(
-      {
-        error:
-          "Unsupported image format. Please upload a JPG, PNG, WebP, or GIF image.",
-      },
-      { status: 400 }
-    );
-  }
-
-  if (file.size <= 0 || file.size > MAX_BYTES) {
-    return NextResponse.json(
-      { error: "Image must be under 5 MB." },
-      { status: 400 }
-    );
-  }
-
-  const arrayBuffer = await file.arrayBuffer();
-  const buffer = Buffer.from(arrayBuffer);
-  const objectPath = `items/${Date.now()}-${crypto.randomUUID()}.${ext}`;
-
-  const admin = createAdminClient();
-  const { error: uploadErr } = await admin.storage
-    .from("portfolio-media")
-    .upload(objectPath, buffer, {
-      contentType: file.type,
-      cacheControl: "3600",
-      upsert: false,
-    });
-
-  if (uploadErr) {
-    return NextResponse.json(
-      { error: uploadErr.message || "Failed to upload portfolio photo." },
-      { status: 500 }
-    );
-  }
-
-  const {
-    data: { publicUrl },
-  } = admin.storage.from("portfolio-media").getPublicUrl(objectPath);
-
-  return NextResponse.json(
-    {
-      url: publicUrl,
-      path: objectPath,
-    },
-    { status: 201 }
-  );
+  return handleSecureImageUpload(request, {
+    allowedRoles: ["admin"],
+    bucket: "portfolio-media",
+    pathPrefix: "items",
+    failureLabel: "Failed to upload portfolio photo.",
+  });
 }

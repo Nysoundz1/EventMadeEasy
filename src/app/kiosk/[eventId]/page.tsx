@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { ShieldAlert } from "lucide-react";
 import { KioskShell } from "@/components/kiosk/KioskShell";
 import { hasServiceRoleKey, isSupabaseConfigured } from "@/lib/env";
-import { isKioskAuthenticated } from "@/lib/kiosk-auth";
+import { isKioskAuthenticated, isValidUuid } from "@/lib/kiosk-auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
@@ -14,6 +14,10 @@ export default async function KioskPage({
   params: Promise<{ eventId: string }>;
 }) {
   const { eventId } = await params;
+
+  if (!isValidUuid(eventId)) {
+    notFound();
+  }
 
   if (!isSupabaseConfigured() || !hasServiceRoleKey()) {
     return (

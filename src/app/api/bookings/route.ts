@@ -1,22 +1,40 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createClient } from "@/lib/supabase/server";
 import {
   getPublicContactInfo,
   hasServiceRoleKey,
   isSupabaseConfigured,
 } from "@/lib/env";
 import { normalizePhone } from "@/lib/phone";
+import {
+  getClientIp,
+  rateLimitAction,
+  tooManyRequestsResponse,
+} from "@/lib/rate-limit";
 import { buildWhatsAppUrl, generateBookingReference } from "@/lib/utils";
 import { bookingInquirySchema } from "@/lib/validators";
 
 export async function POST(request: Request) {
-  if (!isSupabaseConfigured()) {
+  if (!isSupabaseConfigured() || !hasServiceRoleKey()) {
     return NextResponse.json(
       {
         error: "Booking submissions are temporarily unavailable. Please try again shortly.",
       },
       { status: 503 }
+    );
+  }
+
+  const ipLimit = await rateLimitAction({
+    key: `booking:ip:${getClientIp(request)}`,
+    action: "consume",
+    maxAttempts: 8,
+    windowSeconds: 900,
+    blockSeconds: 900,
+  });
+  if (!ipLimit.allowed) {
+    return tooManyRequestsResponse(
+      "Too many booking inquiries submitted. Please wait a few minutes or chat via WhatsApp.",
+      ipLimit.retryAfterSeconds
     );
   }
 
@@ -58,8 +76,8 @@ export async function POST(request: Request) {
     status: "new" as const,
   };
 
-  const client = hasServiceRoleKey() ? createAdminClient() : await createClient();
-  const { data: inserted, error } = await client
+  const admin = createAdminClient();
+  const { data: inserted, error } = await admin
     .from("booking_inquiries")
     .insert(payload)
     .select(

@@ -1,6 +1,7 @@
 import { AdminLoginForm } from "@/components/admin/AdminLoginForm";
 import { hasServiceRoleKey, isSupabaseConfigured } from "@/lib/env";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { sanitizeRedirectPath } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -33,7 +34,7 @@ export default async function AdminLoginPage({
       serviceKeyConfigured={serviceKeyConfigured}
       needsFirstAdmin={needsFirstAdmin}
       unauthorizedError={params.error === "unauthorized"}
-      nextPath={params.next || "/admin"}
+      nextPath={sanitizeRedirectPath(params.next, "/admin")}
     />
   );
 }

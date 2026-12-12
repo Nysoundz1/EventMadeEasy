@@ -3,6 +3,11 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { hasServiceRoleKey, isSupabaseConfigured } from "@/lib/env";
 import { normalizePhone } from "@/lib/phone";
 import {
+  getClientIp,
+  rateLimitAction,
+  tooManyRequestsResponse,
+} from "@/lib/rate-limit";
+import {
   renderSmsTemplate,
   resolveSmsProvider,
 } from "@/lib/sms";
@@ -17,6 +22,20 @@ export async function POST(request: Request) {
         error: "Online registration is temporarily unavailable. Please try again shortly.",
       },
       { status: 503 }
+    );
+  }
+
+  const ipLimit = await rateLimitAction({
+    key: `reg:ip:${getClientIp(request)}`,
+    action: "consume",
+    maxAttempts: 12,
+    windowSeconds: 600,
+    blockSeconds: 600,
+  });
+  if (!ipLimit.allowed) {
+    return tooManyRequestsResponse(
+      "Too many registration attempts. Please wait a few minutes and try again.",
+      ipLimit.retryAfterSeconds
     );
   }
 
@@ -41,6 +60,20 @@ export async function POST(request: Request) {
   const phoneNorm = normalizePhone(parsed.data.phone);
   if (!phoneNorm.valid) {
     return NextResponse.json({ error: phoneNorm.error }, { status: 400 });
+  }
+
+  const phoneLimit = await rateLimitAction({
+    key: `reg:phone:${phoneNorm.e164}`,
+    action: "consume",
+    maxAttempts: 5,
+    windowSeconds: 3600,
+    blockSeconds: 1800,
+  });
+  if (!phoneLimit.allowed) {
+    return tooManyRequestsResponse(
+      "Too many registration requests for this phone number. Please try again later.",
+      phoneLimit.retryAfterSeconds
+    );
   }
 
   const admin = createAdminClient();

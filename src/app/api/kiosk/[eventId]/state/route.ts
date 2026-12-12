@@ -1,13 +1,17 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { hasServiceRoleKey, isSupabaseConfigured } from "@/lib/env";
-import { isKioskAuthenticated } from "@/lib/kiosk-auth";
+import { isKioskAuthenticated, isValidUuid } from "@/lib/kiosk-auth";
 
 export async function GET(
   _request: Request,
   context: { params: Promise<{ eventId: string }> }
 ) {
   const { eventId } = await context.params;
+
+  if (!isValidUuid(eventId)) {
+    return NextResponse.json({ error: "Invalid event ID." }, { status: 400 });
+  }
 
   if (!isSupabaseConfigured() || !hasServiceRoleKey()) {
     return NextResponse.json({ error: "Database not configured." }, { status: 503 });

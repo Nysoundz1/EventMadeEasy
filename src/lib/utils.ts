@@ -247,3 +247,31 @@ export function buildWhatsAppUrl(phoneDigits: string, message: string): string {
   const cleanDigits = phoneDigits.replace(/[^0-9]/g, "");
   return `https://wa.me/${cleanDigits}?text=${encodeURIComponent(message)}`;
 }
+
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isUuid(value?: string | null): boolean {
+  return Boolean(value && UUID_REGEX.test(value.trim()));
+}
+
+/**
+ * Ensures post-login redirect paths remain strictly same-origin relative routes,
+ * blocking protocol-relative (`//evil.com`) or external URL redirects.
+ */
+export function sanitizeRedirectPath(
+  rawPath?: string | null,
+  fallback = "/admin"
+): string {
+  const trimmed = rawPath?.trim();
+  if (!trimmed || !trimmed.startsWith("/")) return fallback;
+  if (trimmed.startsWith("//") || trimmed.startsWith("/\\")) return fallback;
+
+  try {
+    const parsed = new URL(trimmed, "http://localhost");
+    if (parsed.origin !== "http://localhost") return fallback;
+    return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+  } catch {
+    return fallback;
+  }
+}

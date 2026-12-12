@@ -1,10 +1,11 @@
 import { after, NextResponse } from "next/server";
 import { requireApiRole } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
+import { hasServiceRoleKey } from "@/lib/env";
 import { normalizePhone } from "@/lib/phone";
 import { renderSmsTemplate } from "@/lib/sms";
 import { sendAndLogParticipantSms } from "@/lib/sms-dispatch";
-import { generateTicketCode } from "@/lib/utils";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { generateTicketCode, isUuid } from "@/lib/utils";
 import { adminParticipantCreateSchema } from "@/lib/validators";
 
 export async function POST(
@@ -14,6 +15,17 @@ export async function POST(
   const { id: eventId } = await context.params;
   const auth = await requireApiRole(["admin", "staff"]);
   if (!auth.ok) return auth.response;
+
+  if (!isUuid(eventId)) {
+    return NextResponse.json({ error: "Invalid event ID." }, { status: 400 });
+  }
+
+  if (!hasServiceRoleKey()) {
+    return NextResponse.json(
+      { error: "Server configuration incomplete." },
+      { status: 503 }
+    );
+  }
 
   let rawBody: unknown;
   try {
@@ -35,8 +47,8 @@ export async function POST(
     return NextResponse.json({ error: phoneNorm.error }, { status: 400 });
   }
 
-  const supabase = await createClient();
-  const { data: event, error: eventErr } = await supabase
+  const admin = createAdminClient();
+  const { data: event, error: eventErr } = await admin
     .from("events")
     .select("id, title, registration_sms_template, welcome_sms_template")
     .eq("id", eventId)
@@ -49,7 +61,7 @@ export async function POST(
   const ticketCode = generateTicketCode();
   const nowIso = new Date().toISOString();
 
-  const { data: participant, error: insertErr } = await supabase
+  const { data: participant, error: insertErr } = await admin
     .from("participants")
     .insert({
       event_id: event.id,

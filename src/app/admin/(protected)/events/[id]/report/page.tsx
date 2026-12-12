@@ -1,11 +1,12 @@
 import { notFound, redirect } from "next/navigation";
 import { EventReportClient } from "@/components/admin/EventReportClient";
 import { EventSubNav } from "@/components/admin/EventSubNav";
+import { getAdminEventById } from "@/lib/admin-events";
 import { getCurrentUserProfile } from "@/lib/auth";
 import { hasServiceRoleKey } from "@/lib/env";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import type { EventRecord, Participant } from "@/types/database";
+import type { Participant } from "@/types/database";
 
 export const dynamic = "force-dynamic";
 
@@ -18,19 +19,12 @@ export default async function EventReportPage({
   const { profile } = await getCurrentUserProfile();
   if (!profile) redirect("/admin/login");
 
-  const supabase = await createClient();
-  const { data: eventData } = await supabase
-    .from("events")
-    .select("*")
-    .eq("id", id)
-    .maybeSingle();
-
-  if (!eventData) {
+  const event = await getAdminEventById(id, profile);
+  if (!event) {
     notFound();
   }
 
-  const event = eventData as EventRecord;
-
+  const supabase = await createClient();
   const { data: participantsData } = await supabase
     .from("participants")
     .select("*")

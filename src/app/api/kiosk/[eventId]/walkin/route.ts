@@ -1,8 +1,13 @@
 import { after, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { hasServiceRoleKey, isSupabaseConfigured } from "@/lib/env";
-import { isKioskAuthenticated } from "@/lib/kiosk-auth";
+import { isKioskAuthenticated, isValidUuid } from "@/lib/kiosk-auth";
 import { normalizePhone } from "@/lib/phone";
+import {
+  getClientIp,
+  rateLimitAction,
+  tooManyRequestsResponse,
+} from "@/lib/rate-limit";
 import { renderSmsTemplate, resolveSmsProvider } from "@/lib/sms";
 import { sendAndLogParticipantSms } from "@/lib/sms-dispatch";
 import { generateTicketCode } from "@/lib/utils";
@@ -14,6 +19,10 @@ export async function POST(
 ) {
   const { eventId } = await context.params;
 
+  if (!isValidUuid(eventId)) {
+    return NextResponse.json({ error: "Invalid event ID." }, { status: 400 });
+  }
+
   if (!isSupabaseConfigured() || !hasServiceRoleKey()) {
     return NextResponse.json({ error: "Database not configured." }, { status: 503 });
   }
@@ -21,6 +30,19 @@ export async function POST(
   const authed = await isKioskAuthenticated(eventId);
   if (!authed) {
     return NextResponse.json({ error: "Kiosk session expired or locked." }, { status: 401 });
+  }
+
+  const walkinLimit = await rateLimitAction({
+    key: `kiosk-walkin:${getClientIp(request)}:${eventId}`,
+    action: "consume",
+    maxAttempts: 40,
+    windowSeconds: 60,
+  });
+  if (!walkinLimit.allowed) {
+    return tooManyRequestsResponse(
+      "Too many walk-in submissions in a short time. Please pause briefly.",
+      walkinLimit.retryAfterSeconds
+    );
   }
 
   let rawBody: unknown;

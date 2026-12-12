@@ -7,11 +7,15 @@ import { normalizePhone } from "@/lib/phone";
 import { renderSmsTemplate, sendBulkSms } from "@/lib/sms";
 import { chunkExecute } from "@/lib/sms-dispatch";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createClient } from "@/lib/supabase/server";
-import { generateTicketCode } from "@/lib/utils";
+import { generateTicketCode, isUuid } from "@/lib/utils";
+
+const MAX_IMPORT_ROWS = 2500;
 
 const importRequestSchema = z.object({
-  csvText: z.string().min(3, "CSV content cannot be empty."),
+  csvText: z
+    .string()
+    .min(3, "CSV content cannot be empty.")
+    .max(1_000_000, "CSV file exceeds maximum 1 MB text limit."),
   sendRegistrationSms: z.boolean().optional().default(false),
 });
 
@@ -39,6 +43,17 @@ export async function POST(
   const auth = await requireApiRole(["admin", "staff"]);
   if (!auth.ok) return auth.response;
 
+  if (!isUuid(eventId)) {
+    return NextResponse.json({ error: "Invalid event ID." }, { status: 400 });
+  }
+
+  if (!isSupabaseConfigured() || !hasServiceRoleKey()) {
+    return NextResponse.json(
+      { error: "Server configuration incomplete." },
+      { status: 503 }
+    );
+  }
+
   let rawBody: unknown;
   try {
     rawBody = await request.json();
@@ -65,6 +80,15 @@ export async function POST(
     );
   }
 
+  if (rows.length - 1 > MAX_IMPORT_ROWS) {
+    return NextResponse.json(
+      {
+        error: `CSV exceeds maximum ${MAX_IMPORT_ROWS} attendee rows per import batch.`,
+      },
+      { status: 400 }
+    );
+  }
+
   const headers = rows[0];
   const nameIdx = findColumnIndex(headers, ["fullname", "name", "guestname", "attendeename"]);
   const phoneIdx = findColumnIndex(headers, ["phone", "phonenumber", "mobile", "telephone", "tel"]);
@@ -82,15 +106,15 @@ export async function POST(
     );
   }
 
-  const supabase = await createClient();
+  const admin = createAdminClient();
   const [{ data: event, error: eventErr }, { data: existingRows }] =
     await Promise.all([
-      supabase
+      admin
         .from("events")
         .select("id, title, registration_sms_template")
         .eq("id", eventId)
         .maybeSingle(),
-      supabase.from("participants").select("phone").eq("event_id", eventId),
+      admin.from("participants").select("phone").eq("event_id", eventId),
     ]);
 
   if (eventErr || !event) {
@@ -195,7 +219,7 @@ export async function POST(
   }> = [];
 
   if (toInsert.length > 0) {
-    const { data: inserted, error: insertErr } = await supabase
+    const { data: inserted, error: insertErr } = await admin
       .from("participants")
       .insert(toInsert)
       .select("id, full_name, phone, ticket_code");
@@ -249,22 +273,15 @@ export async function POST(
     });
 
     if (logs.length > 0) {
-      if (isSupabaseConfigured() && hasServiceRoleKey()) {
-        after(async () => {
-          try {
-            const admin = createAdminClient();
-            await chunkExecute(logs, 500, (logChunk) =>
-              admin.from("sms_logs").insert(logChunk)
-            );
-          } catch (err) {
-            console.error("[CSV IMPORT SMS LOGGING ERROR]", err);
-          }
-        });
-      } else {
-        await chunkExecute(logs, 500, (logChunk) =>
-          supabase.from("sms_logs").insert(logChunk)
-        );
-      }
+      after(async () => {
+        try {
+          await chunkExecute(logs, 500, (logChunk) =>
+            admin.from("sms_logs").insert(logChunk)
+          );
+        } catch (err) {
+          console.error("[CSV IMPORT SMS LOGGING ERROR]", err);
+        }
+      });
     }
   }
 

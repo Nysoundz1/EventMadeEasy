@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { requireApiRole } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
-import { parseEventDateTimeIso, slugify } from "@/lib/utils";
+import { hasServiceRoleKey } from "@/lib/env";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { isUuid, parseEventDateTimeIso, slugify } from "@/lib/utils";
 import { adminEventSchema } from "@/lib/validators";
 
 export async function PATCH(
@@ -11,6 +12,17 @@ export async function PATCH(
   const { id } = await context.params;
   const auth = await requireApiRole(["admin", "staff"]);
   if (!auth.ok) return auth.response;
+
+  if (!isUuid(id)) {
+    return NextResponse.json({ error: "Invalid event ID." }, { status: 400 });
+  }
+
+  if (!hasServiceRoleKey()) {
+    return NextResponse.json(
+      { error: "Server configuration incomplete." },
+      { status: 503 }
+    );
+  }
 
   let rawBody: unknown;
   try {
@@ -45,8 +57,8 @@ export async function PATCH(
     );
   }
 
-  const supabase = await createClient();
-  const { data: event, error } = await supabase
+  const admin = createAdminClient();
+  const { data: event, error } = await admin
     .from("events")
     .update({
       title: parsed.data.title,
@@ -67,19 +79,23 @@ export async function PATCH(
     })
     .eq("id", id)
     .select("*")
-    .single();
+    .maybeSingle();
 
-  if (error || !event) {
-    if (error?.code === "23505") {
+  if (error) {
+    if (error.code === "23505") {
       return NextResponse.json(
         { error: "Another event already uses that URL slug." },
         { status: 409 }
       );
     }
     return NextResponse.json(
-      { error: error?.message || "Failed to update event." },
+      { error: error.message || "Failed to update event." },
       { status: 500 }
     );
+  }
+
+  if (!event) {
+    return NextResponse.json({ error: "Event not found." }, { status: 404 });
   }
 
   return NextResponse.json({ event });
@@ -93,14 +109,34 @@ export async function DELETE(
   const auth = await requireApiRole(["admin", "staff"]);
   if (!auth.ok) return auth.response;
 
-  const supabase = await createClient();
-  const { error } = await supabase.from("events").delete().eq("id", id);
+  if (!isUuid(id)) {
+    return NextResponse.json({ error: "Invalid event ID." }, { status: 400 });
+  }
+
+  if (!hasServiceRoleKey()) {
+    return NextResponse.json(
+      { error: "Server configuration incomplete." },
+      { status: 503 }
+    );
+  }
+
+  const admin = createAdminClient();
+  const { data: deleted, error } = await admin
+    .from("events")
+    .delete()
+    .eq("id", id)
+    .select("id")
+    .maybeSingle();
 
   if (error) {
     return NextResponse.json(
       { error: error.message || "Failed to delete event." },
       { status: 500 }
     );
+  }
+
+  if (!deleted) {
+    return NextResponse.json({ error: "Event not found." }, { status: 404 });
   }
 
   return NextResponse.json({ ok: true });

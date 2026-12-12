@@ -1,9 +1,10 @@
 import { notFound, redirect } from "next/navigation";
 import { EventSubNav } from "@/components/admin/EventSubNav";
 import { ThankYouMessagingClient } from "@/components/admin/ThankYouMessagingClient";
+import { getAdminEventById } from "@/lib/admin-events";
 import { getCurrentUserProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import type { EventRecord, Participant, SmsLog } from "@/types/database";
+import type { Participant, SmsLog } from "@/types/database";
 
 export const dynamic = "force-dynamic";
 
@@ -17,19 +18,12 @@ export default async function EventMessagingPage({
   if (!profile) redirect("/admin/login");
   if (profile.role === "organizer") redirect("/admin?restricted=staff_only");
 
-  const supabase = await createClient();
-  const { data: eventData } = await supabase
-    .from("events")
-    .select("*")
-    .eq("id", id)
-    .maybeSingle();
-
-  if (!eventData) {
+  const event = await getAdminEventById(id, profile);
+  if (!event) {
     notFound();
   }
 
-  const event = eventData as EventRecord;
-
+  const supabase = await createClient();
   const [{ data: participants }, { data: smsLogs }] = await Promise.all([
     supabase
       .from("participants")

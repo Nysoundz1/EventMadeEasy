@@ -84,6 +84,24 @@ export const kioskCheckInSchema = z
     }
   );
 
+function isSafeHttpUrl(value: string): boolean {
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
+const optionalHttpUrlSchema = z
+  .string()
+  .trim()
+  .refine((val) => val === "" || isSafeHttpUrl(val), {
+    message: "Must be a valid http:// or https:// URL.",
+  })
+  .optional()
+  .default("");
+
 export const adminEventSchema = z
   .object({
     title: z.string().trim().min(3, "Event title is required.").max(160),
@@ -98,12 +116,7 @@ export const adminEventSchema = z
     venue: z.string().trim().min(2, "Venue is required.").max(200),
     startDate: z.string().min(4, "Start date & time is required."),
     endDate: z.string().min(4, "End date & time is required."),
-    bannerUrl: z
-      .string()
-      .trim()
-      .url("Banner URL must be a valid https:// or http:// URL.")
-      .optional()
-      .or(z.literal("")),
+    bannerUrl: optionalHttpUrlSchema,
     capacity: z.coerce.number().int().min(1, "Capacity must be at least 1.").max(500000),
     isPublished: z.boolean().default(true),
     status: eventStatusSchema.default("upcoming"),
@@ -164,31 +177,13 @@ export const bootstrapAdminSchema = z.object({
   email: z.string().trim().email("Enter a valid email address."),
   password: z
     .string()
-    .min(6, "Password must be at least 6 characters.")
+    .min(8, "Password must be at least 8 characters.")
     .max(128),
 });
 
 export const createTeamMemberSchema = bootstrapAdminSchema.extend({
   role: userRoleSchema,
 });
-
-function isSafeHttpUrl(value: string): boolean {
-  try {
-    const parsed = new URL(value);
-    return parsed.protocol === "https:" || parsed.protocol === "http:";
-  } catch {
-    return false;
-  }
-}
-
-const optionalHttpUrlSchema = z
-  .string()
-  .trim()
-  .refine((val) => val === "" || isSafeHttpUrl(val), {
-    message: "Must be a valid http:// or https:// URL.",
-  })
-  .optional()
-  .default("");
 
 export const portfolioEntryTypeSchema = z.enum(["event", "portfolio"]);
 

@@ -1,7 +1,9 @@
+import { redirect } from "next/navigation";
 import { EventsManagerClient } from "@/components/admin/EventsManagerClient";
+import { getAdminEventsList } from "@/lib/admin-events";
 import { getCurrentUserProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import type { EventRecord, EventWithStats } from "@/types/database";
+import type { EventWithStats } from "@/types/database";
 
 export const dynamic = "force-dynamic";
 
@@ -12,14 +14,10 @@ export default async function AdminEventsPage({
 }) {
   const params = await searchParams;
   const { profile } = await getCurrentUserProfile();
+  if (!profile) redirect("/admin/login");
+
   const supabase = await createClient();
-
-  const { data: eventsData } = await supabase
-    .from("events")
-    .select("*")
-    .order("start_date", { ascending: true });
-
-  const events = (eventsData || []) as EventRecord[];
+  const events = await getAdminEventsList(profile);
   const eventIds = events.map((e) => e.id);
 
   const { data: participants } =
@@ -51,7 +49,7 @@ export default async function AdminEventsPage({
   return (
     <EventsManagerClient
       initialEvents={enriched}
-      role={profile?.role || "organizer"}
+      role={profile.role}
       openCreateInitially={params.create === "1"}
     />
   );

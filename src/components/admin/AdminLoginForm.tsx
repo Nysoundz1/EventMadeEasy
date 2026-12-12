@@ -14,6 +14,7 @@ import {
 import { toast } from "sonner";
 import { BrandLogo } from "@/components/BrandLogo";
 import { createClient } from "@/lib/supabase/client";
+import { sanitizeRedirectPath } from "@/lib/utils";
 
 export function AdminLoginForm({
   configured,
@@ -61,7 +62,7 @@ export function AdminLoginForm({
       }
 
       toast.success("Signed in to EventWithNexGenDS Admin!");
-      router.push(nextPath || "/admin");
+      router.push(sanitizeRedirectPath(nextPath, "/admin"));
       router.refresh();
     } catch {
       setErrorMsg("Unable to sign in. Verify your Supabase configuration.");
@@ -267,13 +268,13 @@ export function AdminLoginForm({
                   htmlFor="admin-password"
                   className="block text-xs font-semibold text-slate-700"
                 >
-                  Password (min 6 characters)
+                  Password (min 8 characters)
                 </label>
                 <input
                   id="admin-password"
                   type="password"
                   required
-                  minLength={6}
+                  minLength={8}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"

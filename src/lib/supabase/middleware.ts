@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { isSupabaseConfigured } from "@/lib/env";
+import { sanitizeRedirectPath } from "@/lib/utils";
 
 const AUTHORIZED_ROLES = new Set(["admin", "staff", "organizer"]);
 
@@ -48,7 +49,7 @@ export async function updateSession(request: NextRequest) {
   if (isAdminRoute && !isLoginRoute && !user) {
     const url = request.nextUrl.clone();
     url.pathname = "/admin/login";
-    url.searchParams.set("next", pathname);
+    url.searchParams.set("next", sanitizeRedirectPath(pathname, "/admin"));
     return NextResponse.redirect(url);
   }
 
@@ -79,9 +80,10 @@ export async function updateSession(request: NextRequest) {
       return NextResponse.redirect(url);
     }
 
-    // Bookings & Team management are strictly admin-only
+    // Portfolio, Bookings & Team management are strictly admin-only
     if (
-      (pathname.startsWith("/admin/bookings") ||
+      (pathname.startsWith("/admin/portfolio") ||
+        pathname.startsWith("/admin/bookings") ||
         pathname.startsWith("/admin/team")) &&
       role !== "admin"
     ) {

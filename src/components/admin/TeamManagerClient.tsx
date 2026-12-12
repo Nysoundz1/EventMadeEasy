@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -362,14 +363,14 @@ export function TeamManagerClient({
                   htmlFor="team-password"
                   className="block text-xs font-semibold text-slate-700"
                 >
-                  Temporary Password (min 6 characters){" "}
+                  Temporary Password (min 8 characters){" "}
                   <span className="text-rose-500">*</span>
                 </label>
                 <input
                   id="team-password"
                   type="password"
                   required
-                  minLength={6}
+                  minLength={8}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"

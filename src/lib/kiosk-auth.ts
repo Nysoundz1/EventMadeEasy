@@ -4,11 +4,17 @@ import { getKioskSessionSecret } from "@/lib/env";
 
 const KIOSK_COOKIE_PREFIX = "eme_kiosk_";
 const KIOSK_TTL_MS = 1000 * 60 * 60 * 24; // 24 hours
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface KioskTokenPayload {
   eventId: string;
   iat: number;
   exp: number;
+}
+
+export function isValidUuid(value: string): boolean {
+  return UUID_REGEX.test(value.trim());
 }
 
 export function getKioskCookieName(eventId: string): string {
@@ -37,15 +43,22 @@ export function verifyKioskToken(
   token: string | undefined,
   expectedEventId: string
 ): boolean {
-  if (!token) return false;
+  if (!token || !isValidUuid(expectedEventId)) return false;
   const parts = token.split(".");
   if (parts.length !== 2) return false;
 
   const [encoded, providedSig] = parts;
   if (!encoded || !providedSig) return false;
 
+  let secret: string;
+  try {
+    secret = getKioskSessionSecret();
+  } catch {
+    return false;
+  }
+
   const expectedSig = crypto
-    .createHmac("sha256", getKioskSessionSecret())
+    .createHmac("sha256", secret)
     .update(encoded)
     .digest("base64url");
 
@@ -60,7 +73,15 @@ export function verifyKioskToken(
     ) as KioskTokenPayload;
 
     if (payload.eventId !== expectedEventId) return false;
-    if (typeof payload.exp !== "number" || Date.now() > payload.exp) {
+    if (
+      typeof payload.iat !== "number" ||
+      typeof payload.exp !== "number" ||
+      payload.exp <= payload.iat ||
+      payload.exp - payload.iat > KIOSK_TTL_MS + 1000
+    ) {
+      return false;
+    }
+    if (Date.now() > payload.exp) {
       return false;
     }
     return true;
@@ -70,6 +91,7 @@ export function verifyKioskToken(
 }
 
 export async function isKioskAuthenticated(eventId: string): Promise<boolean> {
+  if (!isValidUuid(eventId)) return false;
   const cookieStore = await cookies();
   const cookie = cookieStore.get(getKioskCookieName(eventId));
   return verifyKioskToken(cookie?.value, eventId);

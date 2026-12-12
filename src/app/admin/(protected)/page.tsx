@@ -12,10 +12,12 @@ import {
   TrendingUp,
   Users,
 } from "lucide-react";
+import { redirect } from "next/navigation";
+import { getAdminEventsList } from "@/lib/admin-events";
 import { getCurrentUserProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { formatEventDateRange } from "@/lib/utils";
-import type { BookingInquiry, EventRecord } from "@/types/database";
+import type { BookingInquiry } from "@/types/database";
 
 export const dynamic = "force-dynamic";
 
@@ -26,18 +28,14 @@ export default async function AdminOverviewPage({
 }) {
   const params = await searchParams;
   const { profile } = await getCurrentUserProfile();
+  if (!profile) redirect("/admin/login");
   const supabase = await createClient();
 
   const isStaffOrAdmin =
-    profile?.role === "admin" || profile?.role === "staff";
-  const isAdmin = profile?.role === "admin";
+    profile.role === "admin" || profile.role === "staff";
+  const isAdmin = profile.role === "admin";
 
-  const { data: eventsData } = await supabase
-    .from("events")
-    .select("*")
-    .order("start_date", { ascending: true });
-
-  const events = (eventsData || []) as EventRecord[];
+  const events = await getAdminEventsList(profile);
   const eventIds = events.map((e) => e.id);
 
   const { data: participantStats } =

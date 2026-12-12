@@ -1,9 +1,11 @@
 import { after, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireApiRole } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
+import { hasServiceRoleKey } from "@/lib/env";
 import { renderSmsTemplate, resolveSmsProvider } from "@/lib/sms";
 import { sendAndLogParticipantSms } from "@/lib/sms-dispatch";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { isUuid } from "@/lib/utils";
 
 const patchSchema = z.object({
   checkedIn: z.boolean().optional(),
@@ -18,6 +20,17 @@ export async function PATCH(
   const auth = await requireApiRole(["admin", "staff"]);
   if (!auth.ok) return auth.response;
 
+  if (!isUuid(eventId) || !isUuid(participantId)) {
+    return NextResponse.json({ error: "Invalid identifier." }, { status: 400 });
+  }
+
+  if (!hasServiceRoleKey()) {
+    return NextResponse.json(
+      { error: "Server configuration incomplete." },
+      { status: 503 }
+    );
+  }
+
   let rawBody: unknown;
   try {
     rawBody = await request.json();
@@ -30,16 +43,16 @@ export async function PATCH(
     return NextResponse.json({ error: "Invalid update payload." }, { status: 400 });
   }
 
-  const supabase = await createClient();
+  const admin = createAdminClient();
   const [{ data: existing }, { data: event }] = await Promise.all([
-    supabase
+    admin
       .from("participants")
       .select("*")
       .eq("id", participantId)
       .eq("event_id", eventId)
       .maybeSingle(),
     parsed.data.sendWelcomeSms
-      ? supabase
+      ? admin
           .from("events")
           .select("id, title, welcome_sms_template")
           .eq("id", eventId)
@@ -56,7 +69,7 @@ export async function PATCH(
       ? parsed.data.checkedIn
       : !existing.checked_in;
 
-  const { data: updated, error } = await supabase
+  const { data: updated, error } = await admin
     .from("participants")
     .update({
       checked_in: nextCheckedIn,
@@ -65,8 +78,9 @@ export async function PATCH(
         : null,
     })
     .eq("id", participantId)
+    .eq("event_id", eventId)
     .select("*")
-    .single();
+    .maybeSingle();
 
   if (error || !updated) {
     return NextResponse.json(
@@ -116,8 +130,19 @@ export async function DELETE(
   const auth = await requireApiRole(["admin", "staff"]);
   if (!auth.ok) return auth.response;
 
-  const supabase = await createClient();
-  const { error } = await supabase
+  if (!isUuid(eventId) || !isUuid(participantId)) {
+    return NextResponse.json({ error: "Invalid identifier." }, { status: 400 });
+  }
+
+  if (!hasServiceRoleKey()) {
+    return NextResponse.json(
+      { error: "Server configuration incomplete." },
+      { status: 503 }
+    );
+  }
+
+  const admin = createAdminClient();
+  const { error } = await admin
     .from("participants")
     .delete()
     .eq("id", participantId)

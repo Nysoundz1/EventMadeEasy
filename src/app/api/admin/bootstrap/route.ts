@@ -1,5 +1,10 @@
 import { NextResponse } from "next/server";
 import { hasServiceRoleKey, isSupabaseConfigured } from "@/lib/env";
+import {
+  getClientIp,
+  rateLimitAction,
+  tooManyRequestsResponse,
+} from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { bootstrapAdminSchema } from "@/lib/validators";
 
@@ -10,6 +15,20 @@ export async function POST(request: Request) {
         error: "Admin bootstrap requires server-side database configuration.",
       },
       { status: 503 }
+    );
+  }
+
+  const ipLimit = await rateLimitAction({
+    key: `bootstrap:ip:${getClientIp(request)}`,
+    action: "consume",
+    maxAttempts: 10,
+    windowSeconds: 900,
+    blockSeconds: 900,
+  });
+  if (!ipLimit.allowed) {
+    return tooManyRequestsResponse(
+      "Too many setup attempts. Please try again later.",
+      ipLimit.retryAfterSeconds
     );
   }
 

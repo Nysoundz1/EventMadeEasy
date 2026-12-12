@@ -20,9 +20,20 @@ export function hasServiceRoleKey(): boolean {
 
 export function getKioskSessionSecret(): string {
   const secret = process.env.KIOSK_SESSION_SECRET?.trim();
-  if (secret && !secret.includes("replace-with-a-long-random")) {
+  if (
+    secret &&
+    secret.length >= 16 &&
+    !secret.includes("replace-with-a-long-random")
+  ) {
     return secret;
   }
+
+  if (process.env.NODE_ENV === "production") {
+    throw new Error(
+      "KIOSK_SESSION_SECRET must be configured with at least 16 characters in production."
+    );
+  }
+
   return "dev-only-eventmadeeasy-kiosk-session-secret-change-in-production";
 }
 

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireApiRole } from "@/lib/auth";
 import { serializeCsv } from "@/lib/csv";
 import { createClient } from "@/lib/supabase/server";
+import { isUuid } from "@/lib/utils";
 
 export async function GET(
   _request: Request,
@@ -10,6 +11,10 @@ export async function GET(
   const { id: eventId } = await context.params;
   const auth = await requireApiRole(["admin", "staff", "organizer"]);
   if (!auth.ok) return auth.response;
+
+  if (!isUuid(eventId)) {
+    return NextResponse.json({ error: "Invalid event ID." }, { status: 400 });
+  }
 
   const supabase = await createClient();
   const { data: event, error: eventErr } = await supabase
@@ -76,12 +81,15 @@ export async function GET(
   ]);
 
   const csv = serializeCsv(headers, rows);
+  const safeFilenameSlug =
+    event.slug.replace(/[^a-z0-9_-]/gi, "-").slice(0, 80) || "event";
 
   return new NextResponse(csv, {
     status: 200,
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="${event.slug}-participants.csv"`,
+      "Content-Disposition": `attachment; filename="${safeFilenameSlug}-participants.csv"`,
+      "X-Content-Type-Options": "nosniff",
     },
   });
 }

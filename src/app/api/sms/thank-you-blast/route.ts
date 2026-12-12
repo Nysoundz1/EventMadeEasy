@@ -1,13 +1,21 @@
 import { NextResponse } from "next/server";
 import { requireApiRole } from "@/lib/auth";
+import { hasServiceRoleKey } from "@/lib/env";
 import { renderSmsTemplate, sendBulkSms } from "@/lib/sms";
 import { chunkExecute } from "@/lib/sms-dispatch";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { thankYouBlastSchema } from "@/lib/validators";
 
 export async function POST(request: Request) {
   const auth = await requireApiRole(["admin", "staff"]);
   if (!auth.ok) return auth.response;
+
+  if (!hasServiceRoleKey()) {
+    return NextResponse.json(
+      { error: "Server configuration incomplete." },
+      { status: 503 }
+    );
+  }
 
   let rawBody: unknown;
   try {
@@ -24,8 +32,8 @@ export async function POST(request: Request) {
     );
   }
 
-  const supabase = await createClient();
-  const { data: event, error: eventErr } = await supabase
+  const admin = createAdminClient();
+  const { data: event, error: eventErr } = await admin
     .from("events")
     .select("id, title")
     .eq("id", parsed.data.eventId)
@@ -36,7 +44,7 @@ export async function POST(request: Request) {
   }
 
   // Persist the updated template and load eligible recipients in parallel
-  let recipientsQuery = supabase
+  let recipientsQuery = admin
     .from("participants")
     .select("id, full_name, phone, ticket_code, checked_in")
     .eq("event_id", event.id)
@@ -47,7 +55,7 @@ export async function POST(request: Request) {
   }
 
   const [, { data: recipients, error: recErr }] = await Promise.all([
-    supabase
+    admin
       .from("events")
       .update({ thank_you_sms_template: parsed.data.template })
       .eq("id", event.id),
@@ -127,13 +135,13 @@ export async function POST(request: Request) {
 
   await Promise.all([
     chunkExecute(succeededIds, 500, (idChunk) =>
-      supabase
+      admin
         .from("participants")
         .update({ thank_you_sms_sent: true })
         .in("id", idChunk)
     ),
     chunkExecute(logRows, 500, (logChunk) =>
-      supabase.from("sms_logs").insert(logChunk)
+      admin.from("sms_logs").insert(logChunk)
     ),
   ]);
 

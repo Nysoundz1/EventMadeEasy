@@ -1,9 +1,10 @@
 import { notFound, redirect } from "next/navigation";
 import { EventSubNav } from "@/components/admin/EventSubNav";
 import { ParticipantsManagerClient } from "@/components/admin/ParticipantsManagerClient";
+import { getAdminEventById } from "@/lib/admin-events";
 import { getCurrentUserProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import type { EventRecord, Participant } from "@/types/database";
+import type { Participant } from "@/types/database";
 
 export const dynamic = "force-dynamic";
 
@@ -16,19 +17,12 @@ export default async function EventParticipantsPage({
   const { profile } = await getCurrentUserProfile();
   if (!profile) redirect("/admin/login");
 
-  const supabase = await createClient();
-  const { data: event } = await supabase
-    .from("events")
-    .select("*")
-    .eq("id", id)
-    .maybeSingle();
-
-  if (!event) {
+  const typedEvent = await getAdminEventById(id, profile);
+  if (!typedEvent) {
     notFound();
   }
 
-  const typedEvent = event as EventRecord;
-
+  const supabase = await createClient();
   const { data: participants } = await supabase
     .from("participants")
     .select("*")
