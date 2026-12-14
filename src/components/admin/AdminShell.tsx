@@ -193,7 +193,7 @@ export function AdminShell({
             <Menu className="h-5 w-5" />
           </button>
           <span className="text-sm font-bold text-indigo-950">
-            EventWithNexGenDS Admin
+            EventsMadeEasy Admin
           </span>
           <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold uppercase text-indigo-800">
             {profile.role}

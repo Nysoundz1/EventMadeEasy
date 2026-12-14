@@ -5,7 +5,7 @@ import "./globals.css";
 
 const siteUrl = getSiteUrl();
 const defaultTitle =
-  "EventWithNexGenDS | Smart Event Hosting & Onsite Attendance Platform";
+  "EventsMadeEasy | Smart Event Hosting & Onsite Attendance Platform";
 const defaultDescription =
   "Smart onsite registration, instant SMS notifications, mounted tablet kiosks, live participant databases, executive event reports, and post-event thank-you messaging.";
 
@@ -13,14 +13,14 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
     default: defaultTitle,
-    template: "%s | EventWithNexGenDS",
+    template: "%s | EventsMadeEasy",
   },
   description: defaultDescription,
   openGraph: {
     type: "website",
     locale: "en_GH",
     url: siteUrl,
-    siteName: "EventWithNexGenDS",
+    siteName: "EventsMadeEasy",
     title: defaultTitle,
     description: defaultDescription,
   },

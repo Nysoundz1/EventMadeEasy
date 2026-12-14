@@ -58,7 +58,7 @@ export function BrandLogo({
             wordmarkColor
           )}
         >
-          EventWith<span className={accentColor}>NexGenDS</span>
+          EventsMade<span className={accentColor}>Easy</span>
         </span>
         {subtitle && (
           <span

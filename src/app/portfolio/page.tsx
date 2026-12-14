@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Portfolio & Events We've Been Part Of",
   description:
-    "Explore conferences, convocations, corporate summits, and turnkey kiosk deployments powered by EventWithNexGenDS.",
+    "Explore conferences, convocations, corporate summits, and turnkey kiosk deployments powered by EventsMadeEasy.",
 };
 
 export default async function PortfolioPage({

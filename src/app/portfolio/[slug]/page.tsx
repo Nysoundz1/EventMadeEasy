@@ -36,7 +36,7 @@ export async function generateMetadata({
     title: item.title,
     description:
       item.summary ||
-      `${item.title} — delivered by EventWithNexGenDS${item.venue ? ` at ${item.venue}` : ""}.`,
+      `${item.title} — delivered by EventsMadeEasy${item.venue ? ` at ${item.venue}` : ""}.`,
   };
 }
 

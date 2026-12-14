@@ -95,15 +95,15 @@ export default async function HomePage() {
         {/* Key Features Showcase */}
         <KeyFeaturesShowcase />
 
-        {/* Why Choose EventWithNexGenDS */}
+        {/* Why Choose EventsMadeEasy */}
         <section id="why-choose" className="border-b border-slate-200 bg-white py-16 sm:py-20">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="max-w-3xl">
               <h2 className="text-2xl font-bold tracking-tight text-[#2568A8] sm:text-3xl">
-                Why Choose EventWithNexGenDS
+                Why Choose EventsMadeEasy
               </h2>
               <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
-                From planning to execution, EventWithNexGenDS empowers organizers
+                From planning to execution, EventsMadeEasy empowers organizers
                 to create unforgettable experiences. Whether it&apos;s a
                 corporate conference, church convocation, or networking summit,
                 our tools make your events more successful than ever.
@@ -145,7 +145,7 @@ export default async function HomePage() {
               <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base">
                 Discover events that match your interests—whether it&apos;s a
                 conference, corporate summit, workshop, or worship gathering.
-                With EventWithNexGenDS, finding and attending exciting events is
+                With EventsMadeEasy, finding and attending exciting events is
                 just a few clicks away.
               </p>
 
@@ -182,7 +182,7 @@ export default async function HomePage() {
                   Events We&apos;ve Been Part Of &amp; Portfolio
                 </h2>
                 <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
-                  See how organizers and brands deploy EventWithNexGenDS kiosks,
+                  See how organizers and brands deploy EventsMadeEasy kiosks,
                   live registration, and automated SMS across real events.
                 </p>
               </div>

@@ -207,7 +207,7 @@ export function KeyFeaturesShowcase() {
             Key Features That Power Your Events
           </h2>
           <p className="mt-2 text-sm text-slate-600 sm:text-base">
-            EventWithNexGenDS is built to give you full control and automated
+            EventsMadeEasy is built to give you full control and automated
             execution—before, during, and after your event.
           </p>
         </div>

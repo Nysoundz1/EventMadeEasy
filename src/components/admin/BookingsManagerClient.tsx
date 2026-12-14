@@ -122,7 +122,7 @@ export function BookingsManagerClient({
           {filtered.map((b) => {
             const waUrl = buildWhatsAppUrl(
               b.phone,
-              `Hello ${b.client_name}, thank you for contacting EventWithNexGenDS regarding your ${b.event_type} inquiry (Ref: ${b.reference_code}) for ${b.event_date}.`
+              `Hello ${b.client_name}, thank you for contacting EventsMadeEasy regarding your ${b.event_type} inquiry (Ref: ${b.reference_code}) for ${b.event_date}.`
             );
 
             return (
@@ -205,7 +205,7 @@ export function BookingsManagerClient({
 
                     <a
                       href={`mailto:${b.email}?subject=${encodeURIComponent(
-                        `EventWithNexGenDS Quote — ${b.reference_code}`
+                        `EventsMadeEasy Quote — ${b.reference_code}`
                       )}`}
                       className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                     >

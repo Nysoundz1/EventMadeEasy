@@ -7,7 +7,7 @@ import { isSupabaseConfigured } from "@/lib/env";
 export const metadata: Metadata = {
   title: "Book Us",
   description:
-    "Book EventWithNexGenDS onsite registration, tablets & stands, instant SMS notifications, participant database access, and post-event reporting.",
+    "Book EventsMadeEasy onsite registration, tablets & stands, instant SMS notifications, participant database access, and post-event reporting.",
 };
 
 export default function BookPage() {

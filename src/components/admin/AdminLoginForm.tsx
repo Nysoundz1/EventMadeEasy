@@ -61,7 +61,7 @@ export function AdminLoginForm({
         return;
       }
 
-      toast.success("Signed in to EventWithNexGenDS Admin!");
+      toast.success("Signed in to EventsMadeEasy Admin!");
       router.push(sanitizeRedirectPath(nextPath, "/admin"));
       router.refresh();
     } catch {
@@ -151,7 +151,7 @@ export function AdminLoginForm({
               <p className="text-xs text-slate-500">
                 {mode === "bootstrap"
                   ? "One-time setup for your first Admin account"
-                  : "Sign in with your EventWithNexGenDS team account"}
+                  : "Sign in with your EventsMadeEasy team account"}
               </p>
             </div>
           </div>

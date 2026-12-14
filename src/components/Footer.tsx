@@ -8,7 +8,7 @@ export function Footer() {
   const contact = getPublicContactInfo();
   const whatsappHref = buildWhatsAppUrl(
     contact.whatsappNumber,
-    "Hello EventWithNexGenDS! I would like to learn more about your onsite event management package."
+    "Hello EventsMadeEasy! I would like to learn more about your onsite event management package."
   );
 
   return (
@@ -102,7 +102,7 @@ export function Footer() {
 
         <div className="mt-10 flex flex-col items-center justify-between gap-2 border-t border-white/10 pt-6 text-xs text-slate-400 sm:flex-row">
           <p>
-            &copy; {new Date().getFullYear()} EventWithNexGenDS. Powered by{" "}
+            &copy; {new Date().getFullYear()} EventsMadeEasy. Powered by{" "}
             <span className="font-semibold text-slate-200">
               NextGen Digital Solutions
             </span>

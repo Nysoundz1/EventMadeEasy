@@ -218,7 +218,7 @@ export function ParticipantsManagerClient({
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "eventmadeeasy-sample-import.csv";
+    a.download = "eventsmadeeasy-sample-import.csv";
     a.click();
     URL.revokeObjectURL(url);
   }

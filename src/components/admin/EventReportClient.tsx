@@ -451,7 +451,7 @@ export function EventReportClient({
 
       {/* Print-Only Footer */}
       <div className="print-only mt-8 border-t border-slate-200 pt-3 text-center text-[11px] text-slate-400">
-        Report powered by EventWithNexGenDS &bull; NextGen Digital Solutions &bull;
+        Report powered by EventsMadeEasy &bull; NextGen Digital Solutions &bull;
         Smart Onsite Event Execution &amp; Attendance Intelligence
       </div>
     </div>
