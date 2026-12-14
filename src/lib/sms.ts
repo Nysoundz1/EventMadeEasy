@@ -32,6 +32,15 @@ export interface SendSmsResult {
   error?: string;
 }
 
+export interface SmsBalanceInfo {
+  provider: SmsProviderName;
+  status: "ok" | "mock" | "cached" | "error";
+  smsCredits: number | null;
+  mainBalance: string | null;
+  checkedAt: string;
+  error?: string;
+}
+
 export function resolveSmsProvider(): SmsProviderName {
   const configured = (process.env.SMS_PROVIDER || "mock").toLowerCase().trim();
   const apiKey = process.env.SMS_API_KEY?.trim();
@@ -745,6 +754,146 @@ export async function runWithConcurrency<T, R>(
 
   await Promise.all(Array.from({ length: limit }, () => nextWorker()));
   return results;
+}
+
+export function parseArkeselBalancePayload(
+  payload: Record<string, unknown>
+): { smsCredits: number | null; mainBalance: string | null } {
+  const candidates: Array<Record<string, unknown>> = [payload];
+  const rawData = payload.data;
+
+  if (Array.isArray(rawData)) {
+    for (const item of rawData) {
+      if (item && typeof item === "object") {
+        candidates.push(item as Record<string, unknown>);
+      }
+    }
+  } else if (rawData && typeof rawData === "object") {
+    candidates.push(rawData as Record<string, unknown>);
+  }
+
+  let rawSms: unknown;
+  let rawMain: unknown;
+  for (const obj of candidates) {
+    if (rawSms === undefined && obj.sms_balance !== undefined) {
+      rawSms = obj.sms_balance;
+    }
+    if (rawMain === undefined && obj.main_balance !== undefined) {
+      rawMain = obj.main_balance;
+    }
+  }
+
+  let smsCredits: number | null = null;
+  if (rawSms !== undefined && rawSms !== null && String(rawSms).trim() !== "") {
+    const parsedNum = Number(String(rawSms).replace(/[^0-9.-]/g, ""));
+    if (Number.isFinite(parsedNum)) {
+      smsCredits = parsedNum;
+    }
+  }
+
+  let mainBalance: string | null = null;
+  if (rawMain !== undefined && rawMain !== null && String(rawMain).trim() !== "") {
+    const rawStr = String(rawMain).trim();
+    if (/^[A-Za-z]/.test(rawStr)) {
+      mainBalance = rawStr.replace(/\s+/g, " ");
+    } else {
+      const numeric = Number(rawStr.replace(/[^0-9.-]/g, ""));
+      mainBalance = Number.isFinite(numeric)
+        ? `GHS ${numeric.toFixed(2)}`
+        : rawStr;
+    }
+  }
+
+  return { smsCredits, mainBalance };
+}
+
+export async function fetchLiveSmsBalance(): Promise<SmsBalanceInfo> {
+  const provider = resolveSmsProvider();
+  const checkedAt = new Date().toISOString();
+
+  if (provider === "mock") {
+    return {
+      provider: "mock",
+      status: "mock",
+      smsCredits: null,
+      mainBalance: null,
+      checkedAt,
+    };
+  }
+
+  if (provider === "hubtel") {
+    return {
+      provider: "hubtel",
+      status: "error",
+      smsCredits: null,
+      mainBalance: null,
+      checkedAt,
+      error: "Live balance check is currently supported for Arkesel only.",
+    };
+  }
+
+  const apiKey = process.env.SMS_API_KEY?.trim() || "";
+  try {
+    const res = await fetch(
+      "https://sms.arkesel.com/api/v2/clients/balance-details",
+      {
+        method: "GET",
+        headers: {
+          "api-key": apiKey,
+          "Content-Type": "application/json",
+        },
+        cache: "no-store",
+        signal: AbortSignal.timeout(5_000),
+      }
+    );
+
+    const data = (await res.json().catch(() => ({}))) as Record<
+      string,
+      unknown
+    >;
+
+    if (!res.ok || data.status === "error") {
+      return {
+        provider: "arkesel",
+        status: "error",
+        smsCredits: null,
+        mainBalance: null,
+        checkedAt,
+        error: String(
+          data.message || `Failed to fetch Arkesel balance (HTTP ${res.status}).`
+        ),
+      };
+    }
+
+    const parsed = parseArkeselBalancePayload(data);
+    if (parsed.smsCredits === null && parsed.mainBalance === null) {
+      return {
+        provider: "arkesel",
+        status: "error",
+        smsCredits: null,
+        mainBalance: null,
+        checkedAt,
+        error: "Arkesel balance response did not include balance details.",
+      };
+    }
+
+    return {
+      provider: "arkesel",
+      status: "ok",
+      smsCredits: parsed.smsCredits,
+      mainBalance: parsed.mainBalance,
+      checkedAt,
+    };
+  } catch (err) {
+    return {
+      provider: "arkesel",
+      status: "error",
+      smsCredits: null,
+      mainBalance: null,
+      checkedAt,
+      error: formatErrorMessage(err, "Unable to reach Arkesel balance API."),
+    };
+  }
 }
 
 export async function runInBatches<T, R>(

@@ -11,8 +11,13 @@ import {
   Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
+import { SmsBalanceCard } from "@/components/admin/SmsBalanceCard";
 import { formatPhoneDisplay } from "@/lib/phone";
-import { calculateSmsSegments, renderSmsTemplate } from "@/lib/sms";
+import {
+  calculateSmsSegments,
+  renderSmsTemplate,
+  type SmsBalanceInfo,
+} from "@/lib/sms";
 import type { EventRecord, Participant, SmsLog } from "@/types/database";
 
 interface BlastResult {
@@ -36,14 +41,19 @@ export function ThankYouMessagingClient({
   event,
   initialParticipants,
   initialLogs,
+  initialSmsBalance = null,
 }: {
   event: EventRecord;
   initialParticipants: Participant[];
   initialLogs: SmsLog[];
+  initialSmsBalance?: SmsBalanceInfo | null;
 }) {
   const [participants, setParticipants] =
     useState<Participant[]>(initialParticipants);
   const [logs, setLogs] = useState<SmsLog[]>(initialLogs);
+  const [smsBalance, setSmsBalance] = useState<SmsBalanceInfo | null>(
+    initialSmsBalance
+  );
   const [template, setTemplate] = useState(event.thank_you_sms_template);
   const [audience, setAudience] = useState<"checked_in" | "all">("checked_in");
   const [sendingBlast, setSendingBlast] = useState(false);
@@ -85,6 +95,18 @@ export function ThankYouMessagingClient({
     [previewText]
   );
 
+  async function refreshBalanceSilently() {
+    if (!initialSmsBalance) return;
+    try {
+      const res = await fetch("/api/sms/balance", { cache: "no-store" });
+      if (!res.ok) return;
+      const data = (await res.json()) as { balance?: SmsBalanceInfo };
+      if (data.balance) setSmsBalance(data.balance);
+    } catch {
+      // Ignore silent refresh network errors
+    }
+  }
+
   function insertPlaceholder(token: string) {
     setTemplate((prev) => (prev.endsWith(" ") || prev === "" ? `${prev}${token}` : `${prev} ${token}`));
   }
@@ -125,6 +147,7 @@ export function ThankYouMessagingClient({
         },
         ...prev,
       ]);
+      void refreshBalanceSilently();
     } catch {
       toast.error("Network error sending test SMS.");
     } finally {
@@ -200,6 +223,7 @@ export function ThankYouMessagingClient({
       toast.success(
         `Blast complete: ${data.summary.sentCount + data.summary.mockedCount} delivered, ${data.summary.failedCount} failed.`
       );
+      void refreshBalanceSilently();
     } catch {
       toast.error("Network error dispatching Thank You blast.");
     } finally {
@@ -209,6 +233,16 @@ export function ThankYouMessagingClient({
 
   return (
     <div className="space-y-6">
+      {smsBalance && (
+        <SmsBalanceCard
+          initialBalance={smsBalance}
+          controlledBalance={smsBalance}
+          onBalanceUpdate={setSmsBalance}
+          variant="banner"
+          requiredCredits={audienceStats.eligibleCount * segmentInfo.segments}
+        />
+      )}
+
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Composer Card */}
         <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs lg:col-span-7">

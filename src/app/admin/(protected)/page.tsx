@@ -13,8 +13,10 @@ import {
   Users,
 } from "lucide-react";
 import { redirect } from "next/navigation";
+import { SmsBalanceCard } from "@/components/admin/SmsBalanceCard";
 import { getAdminEventsList } from "@/lib/admin-events";
 import { getCurrentUserProfile } from "@/lib/auth";
+import { getAdminSmsBalance } from "@/lib/sms-balance";
 import { createClient } from "@/lib/supabase/server";
 import { formatEventDateRange } from "@/lib/utils";
 import type { BookingInquiry } from "@/types/database";
@@ -38,13 +40,17 @@ export default async function AdminOverviewPage({
   const events = await getAdminEventsList(profile);
   const eventIds = events.map((e) => e.id);
 
-  const { data: participantStats } =
+  const [{ data: participantStats }, smsBalance] = await Promise.all([
     eventIds.length > 0
-      ? await supabase
+      ? supabase
           .from("participants")
           .select("event_id, checked_in")
           .in("event_id", eventIds)
-      : { data: [] as Array<{ event_id: string; checked_in: boolean }> };
+      : Promise.resolve({
+          data: [] as Array<{ event_id: string; checked_in: boolean }>,
+        }),
+    isAdmin ? getAdminSmsBalance() : Promise.resolve(null),
+  ]);
 
   const totalRegistered = participantStats?.length ?? 0;
   const totalCheckedIn =
@@ -126,7 +132,15 @@ export default async function AdminOverviewPage({
       )}
 
       {/* KPI Summary Cards */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <div
+        className={`grid gap-4 sm:grid-cols-2 ${
+          isAdmin
+            ? "lg:grid-cols-3"
+            : isStaffOrAdmin
+              ? "xl:grid-cols-4"
+              : "lg:grid-cols-3"
+        }`}
+      >
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-500">
@@ -205,6 +219,10 @@ export default async function AdminOverviewPage({
               Welcome, Reg &amp; Thank You
             </p>
           </div>
+        )}
+
+        {isAdmin && smsBalance && (
+          <SmsBalanceCard initialBalance={smsBalance} variant="kpi" />
         )}
       </div>
 

@@ -3,6 +3,7 @@ import { EventSubNav } from "@/components/admin/EventSubNav";
 import { ThankYouMessagingClient } from "@/components/admin/ThankYouMessagingClient";
 import { getAdminEventById } from "@/lib/admin-events";
 import { getCurrentUserProfile } from "@/lib/auth";
+import { getAdminSmsBalance } from "@/lib/sms-balance";
 import { createClient } from "@/lib/supabase/server";
 import type { Participant, SmsLog } from "@/types/database";
 
@@ -24,19 +25,23 @@ export default async function EventMessagingPage({
   }
 
   const supabase = await createClient();
-  const [{ data: participants }, { data: smsLogs }] = await Promise.all([
-    supabase
-      .from("participants")
-      .select("*")
-      .eq("event_id", id)
-      .order("full_name", { ascending: true }),
-    supabase
-      .from("sms_logs")
-      .select("*")
-      .eq("event_id", id)
-      .order("sent_at", { ascending: false })
-      .limit(100),
-  ]);
+  const isAdmin = profile.role === "admin";
+
+  const [{ data: participants }, { data: smsLogs }, initialSmsBalance] =
+    await Promise.all([
+      supabase
+        .from("participants")
+        .select("*")
+        .eq("event_id", id)
+        .order("full_name", { ascending: true }),
+      supabase
+        .from("sms_logs")
+        .select("*")
+        .eq("event_id", id)
+        .order("sent_at", { ascending: false })
+        .limit(100),
+      isAdmin ? getAdminSmsBalance() : Promise.resolve(null),
+    ]);
 
   return (
     <div>
@@ -50,6 +55,7 @@ export default async function EventMessagingPage({
         event={event}
         initialParticipants={(participants || []) as Participant[]}
         initialLogs={(smsLogs || []) as SmsLog[]}
+        initialSmsBalance={initialSmsBalance}
       />
     </div>
   );
