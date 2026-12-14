@@ -37,6 +37,14 @@ export function getKioskSessionSecret(): string {
   return "dev-only-eventmadeeasy-kiosk-session-secret-change-in-production";
 }
 
+export function getSiteUrl(): string {
+  const raw = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (raw && (raw.startsWith("https://") || raw.startsWith("http://"))) {
+    return raw.replace(/\/+$/, "");
+  }
+  return "https://eventsmeasy.com";
+}
+
 export function getPublicContactInfo() {
   return {
     whatsappNumber: (

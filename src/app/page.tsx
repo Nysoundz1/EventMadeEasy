@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -13,6 +14,12 @@ import { PortfolioCard } from "@/components/PortfolioCard";
 import { getFeaturedPortfolioItems } from "@/lib/data";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  alternates: {
+    canonical: "/",
+  },
+};
 
 const WHY_CHOOSE_ITEMS = [
   {

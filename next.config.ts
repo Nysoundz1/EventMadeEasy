@@ -25,6 +25,28 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  async redirects() {
+    const rawSite = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+    const canonicalBase =
+      rawSite && (rawSite.startsWith("https://") || rawSite.startsWith("http://"))
+        ? rawSite.replace(/\/+$/, "")
+        : "https://eventsmeasy.com";
+
+    return [
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "eventwithnextgends.vercel.app" }],
+        destination: `${canonicalBase}/:path*`,
+        permanent: true,
+      },
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "eventmadeeasy.vercel.app" }],
+        destination: `${canonicalBase}/:path*`,
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       {
