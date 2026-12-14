@@ -3,6 +3,9 @@
 import { useMemo, useState } from "react";
 import {
   Calendar,
+  Check,
+  Copy,
+  Download,
   Mail,
   MessageCircle,
   Search,
@@ -24,13 +27,27 @@ const BOOKING_STATUSES: BookingStatus[] = [
 
 export function BookingsManagerClient({
   initialBookings,
+  policyUrl = "https://eventsmeasy.com/policy",
 }: {
   initialBookings: BookingInquiry[];
+  policyUrl?: string;
 }) {
   const [bookings, setBookings] = useState<BookingInquiry[]>(initialBookings);
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [search, setSearch] = useState("");
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [copiedPolicy, setCopiedPolicy] = useState(false);
+
+  async function handleCopyPolicyLink() {
+    try {
+      await navigator.clipboard.writeText(policyUrl);
+      setCopiedPolicy(true);
+      toast.success("Service Policy link copied! Ready to share with inquiring clients.");
+      setTimeout(() => setCopiedPolicy(false), 2000);
+    } catch {
+      toast.error("Could not copy Service Policy link.");
+    }
+  }
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -73,14 +90,39 @@ export function BookingsManagerClient({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-indigo-950">
-          Booking Inquiries (&ldquo;Book Us&rdquo; Leads)
-        </h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Track incoming hardware &amp; event package requests and follow up via
-          WhatsApp or Email.
-        </p>
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-indigo-950">
+            Booking Inquiries (&ldquo;Book Us&rdquo; Leads)
+          </h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Track incoming hardware &amp; event package requests and follow up
+            via WhatsApp or Email.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 self-start">
+          <a
+            href="/api/policy/pdf?doc=policy"
+            download="EventsMadeEasy-Service-Policy.pdf"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-indigo-950 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-indigo-900"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Download Policy PDF
+          </a>
+          <button
+            type="button"
+            onClick={handleCopyPolicyLink}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-indigo-200 bg-white px-3.5 py-2 text-xs font-semibold text-indigo-950 shadow-xs transition hover:bg-indigo-50"
+          >
+            {copiedPolicy ? (
+              <Check className="h-3.5 w-3.5 text-emerald-600" />
+            ) : (
+              <Copy className="h-3.5 w-3.5 text-indigo-700" />
+            )}
+            {copiedPolicy ? "Policy Link Copied" : "Copy Client Policy Link"}
+          </button>
+        </div>
       </div>
 
       <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between">
@@ -122,8 +164,18 @@ export function BookingsManagerClient({
           {filtered.map((b) => {
             const waUrl = buildWhatsAppUrl(
               b.phone,
-              `Hello ${b.client_name}, thank you for contacting EventsMadeEasy regarding your ${b.event_type} inquiry (Ref: ${b.reference_code}) for ${b.event_date}.`
+              `Hello ${b.client_name}, thank you for contacting EventsMadeEasy regarding your ${b.event_type} inquiry (Ref: ${b.reference_code}) for ${b.event_date}. Here is our Service & Booking Policy for your review: ${policyUrl}`
             );
+            const emailBody = [
+              `Hello ${b.client_name},`,
+              "",
+              `Thank you for contacting EventsMadeEasy regarding your ${b.event_type} inquiry (Ref: ${b.reference_code}) scheduled for ${b.event_date}.`,
+              "",
+              `Before we finalize your quotation, you can review our Service & Booking Policy (50% deposit, 7+ days free rescheduling, hardware care, and Ghana Act 843 privacy terms) here: ${policyUrl}`,
+              "",
+              "Best regards,",
+              "EventsMadeEasy Deployment Team",
+            ].join("\n");
 
             return (
               <div
@@ -206,7 +258,7 @@ export function BookingsManagerClient({
                     <a
                       href={`mailto:${b.email}?subject=${encodeURIComponent(
                         `EventsMadeEasy Quote — ${b.reference_code}`
-                      )}`}
+                      )}&body=${encodeURIComponent(emailBody)}`}
                       className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                     >
                       <Mail className="h-3.5 w-3.5" />

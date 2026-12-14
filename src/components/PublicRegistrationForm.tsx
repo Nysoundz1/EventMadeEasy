@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import {
@@ -332,6 +333,25 @@ export function PublicRegistrationForm({
               "Complete Registration"
             )}
           </button>
+
+          <p className="text-center text-[11px] leading-relaxed text-slate-500">
+            By registering, you consent to receive your QR pass and event alerts
+            via SMS per our{" "}
+            <Link
+              href="/privacy"
+              className="font-semibold text-indigo-900 underline underline-offset-2 hover:text-indigo-700"
+            >
+              Privacy Policy
+            </Link>{" "}
+            and{" "}
+            <Link
+              href="/terms"
+              className="font-semibold text-indigo-900 underline underline-offset-2 hover:text-indigo-700"
+            >
+              Terms
+            </Link>
+            .
+          </p>
         </form>
       )}
     </div>

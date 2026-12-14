@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import {
   CheckCircle2,
@@ -155,6 +156,13 @@ export function BookingForm({ isSamplePreview }: { isSamplePreview: boolean }) {
             <MessageCircle className="h-4 w-4" />
             Continue on WhatsApp
           </a>
+          <Link
+            href="/policy"
+            target="_blank"
+            className="inline-flex items-center justify-center rounded-xl border border-indigo-200 bg-indigo-50 px-5 py-3.5 text-sm font-semibold text-indigo-950 hover:bg-indigo-100"
+          >
+            View Service Policy
+          </Link>
           <button
             type="button"
             onClick={() => setConfirmation(null)}
@@ -392,6 +400,33 @@ export function BookingForm({ isSamplePreview }: { isSamplePreview: boolean }) {
           placeholder="Tell us your venue location, number of entry gates, custom SMS sender ID needs, or VIP import requirements..."
           className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none"
         />
+      </div>
+
+      <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-600">
+        Confirmed bookings require a <strong>50% deposit</strong> (50% balance
+        due before/on event day) and include one free reschedule with{" "}
+        <strong>7+ days notice</strong>. By submitting, you acknowledge our{" "}
+        <Link
+          href="/policy"
+          className="font-semibold text-indigo-900 underline underline-offset-2 hover:text-indigo-700"
+        >
+          Service &amp; Booking Policy
+        </Link>
+        ,{" "}
+        <Link
+          href="/privacy"
+          className="font-semibold text-indigo-900 underline underline-offset-2 hover:text-indigo-700"
+        >
+          Privacy Policy
+        </Link>
+        , and{" "}
+        <Link
+          href="/terms"
+          className="font-semibold text-indigo-900 underline underline-offset-2 hover:text-indigo-700"
+        >
+          Terms
+        </Link>
+        .
       </div>
 
       <button

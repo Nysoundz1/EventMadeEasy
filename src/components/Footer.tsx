@@ -58,6 +58,11 @@ export function Footer() {
                   Book Hardware &amp; Team
                 </Link>
               </li>
+              <li>
+                <Link href="/policy" className="hover:text-white">
+                  Service &amp; Booking Policy
+                </Link>
+              </li>
             </ul>
           </div>
 
@@ -100,14 +105,26 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col items-center justify-between gap-2 border-t border-white/10 pt-6 text-xs text-slate-400 sm:flex-row">
+        <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-white/10 pt-6 text-xs text-slate-400 sm:flex-row">
           <p>
             &copy; {new Date().getFullYear()} EventsMadeEasy. Powered by{" "}
             <span className="font-semibold text-slate-200">
               NextGen Digital Solutions
             </span>
           </p>
-          <p>{contact.location}</p>
+          <div className="flex flex-wrap items-center justify-center gap-4">
+            <Link href="/policy" className="hover:text-white">
+              Service Policy
+            </Link>
+            <Link href="/privacy" className="hover:text-white">
+              Privacy Policy
+            </Link>
+            <Link href="/terms" className="hover:text-white">
+              Terms of Service
+            </Link>
+            <span className="hidden text-slate-600 sm:inline">•</span>
+            <span>{contact.location}</span>
+          </div>
         </div>
       </div>
     </footer>

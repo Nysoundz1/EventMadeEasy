@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { BookingsManagerClient } from "@/components/admin/BookingsManagerClient";
 import { getCurrentUserProfile } from "@/lib/auth";
+import { getSiteUrl } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 import type { BookingInquiry } from "@/types/database";
 
@@ -20,6 +21,7 @@ export default async function AdminBookingsPage() {
   return (
     <BookingsManagerClient
       initialBookings={(data || []) as BookingInquiry[]}
+      policyUrl={`${getSiteUrl()}/policy`}
     />
   );
 }
