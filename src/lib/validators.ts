@@ -33,6 +33,21 @@ export const publicRegistrationSchema = z.object({
   organization: z.string().trim().max(120).optional().or(z.literal("")),
 });
 
+export const publicOnsiteCheckInSchema = z.discriminatedUnion("mode", [
+  publicRegistrationSchema.extend({
+    mode: z.literal("register"),
+  }),
+  z.object({
+    mode: z.literal("express"),
+    eventId: z.string().uuid("Invalid event identifier."),
+    identifier: z
+      .string()
+      .trim()
+      .min(4, "Enter your phone number or ticket code.")
+      .max(40),
+  }),
+]);
+
 export const bookingInquirySchema = z.object({
   clientName: z.string().trim().min(2, "Your name is required.").max(120),
   organization: z.string().trim().max(120).optional().or(z.literal("")),

@@ -9,10 +9,12 @@ export const dynamic = "force-dynamic";
 
 export default async function EventQrPosterPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ mode?: string }>;
 }) {
-  const { id } = await params;
+  const [{ id }, resolvedSearch] = await Promise.all([params, searchParams]);
   const { profile } = await getCurrentUserProfile();
   if (!profile) redirect("/admin/login");
 
@@ -23,7 +25,13 @@ export default async function EventQrPosterPage({
 
   const siteUrl = getSiteUrl();
   const contact = getPublicContactInfo();
-  const eventUrl = `${siteUrl}/events/${event.slug}`;
+  const registrationUrl = `${siteUrl}/events/${event.slug}`;
+  const onsiteCheckInUrl = `${siteUrl}/events/${event.slug}/checkin`;
+  const initialMode =
+    resolvedSearch.mode === "checkin" ||
+    resolvedSearch.mode === "onsite_checkin"
+      ? "onsite_checkin"
+      : "register";
 
   return (
     <div>
@@ -35,7 +43,9 @@ export default async function EventQrPosterPage({
       />
       <EventQrPosterClient
         event={event}
-        eventUrl={eventUrl}
+        registrationUrl={registrationUrl}
+        onsiteCheckInUrl={onsiteCheckInUrl}
+        initialMode={initialMode}
         supportPhone={contact.phone}
         supportEmail={contact.email}
       />

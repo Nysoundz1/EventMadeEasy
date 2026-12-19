@@ -11,6 +11,7 @@ import {
   QrCode,
   Tablet,
   TrendingUp,
+  UserCheck,
   Users,
 } from "lucide-react";
 import { redirect } from "next/navigation";
@@ -323,6 +324,13 @@ export default async function AdminOverviewPage({
                     >
                       <QrCode className="h-3.5 w-3.5 text-indigo-600" />
                       Print QR
+                    </Link>
+                    <Link
+                      href={`/admin/events/${event.id}/qr?mode=checkin`}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
+                    >
+                      <UserCheck className="h-3.5 w-3.5 text-emerald-600" />
+                      Onsite QR
                     </Link>
                     {isStaffOrAdmin && (
                       <Link

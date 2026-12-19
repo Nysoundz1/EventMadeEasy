@@ -12,26 +12,37 @@ import {
   Image as ImageIcon,
   MapPin,
   Printer,
+  QrCode,
+  UserCheck,
 } from "lucide-react";
 import { toast } from "sonner";
 import { BrandLogo } from "@/components/BrandLogo";
+import type { EventQrPosterMode } from "@/lib/event-qr-pdf";
 import { formatEventDateRange } from "@/lib/utils";
 import type { EventRecord } from "@/types/database";
 
-const DEFAULT_CTA = "Scan to Register & Get Your Check-In Pass";
+const DEFAULT_CTA_BY_MODE: Record<EventQrPosterMode, string> = {
+  register: "Scan to Register & Get Your Check-In Pass",
+  onsite_checkin: "Scan at Entrance to Register & Check In",
+};
 
 export function EventQrPosterClient({
   event,
-  eventUrl,
+  registrationUrl,
+  onsiteCheckInUrl,
+  initialMode = "register",
   supportPhone,
   supportEmail,
 }: {
   event: EventRecord;
-  eventUrl: string;
+  registrationUrl: string;
+  onsiteCheckInUrl: string;
+  initialMode?: EventQrPosterMode;
   supportPhone: string;
   supportEmail: string;
 }) {
-  const [ctaHeadline, setCtaHeadline] = useState(DEFAULT_CTA);
+  const [posterMode, setPosterMode] = useState<EventQrPosterMode>(initialMode);
+  const [customCta, setCustomCta] = useState<string | null>(null);
   const [showSteps, setShowSteps] = useState(true);
   const [copied, setCopied] = useState(false);
 
@@ -39,17 +50,26 @@ export function EventQrPosterClient({
   const [rawQrSvg, setRawQrSvg] = useState<string | null>(null);
   const [qrPngDataUrl, setQrPngDataUrl] = useState<string | null>(null);
 
+  const isOnsiteMode = posterMode === "onsite_checkin";
+  const activeUrl = isOnsiteMode ? onsiteCheckInUrl : registrationUrl;
+  const defaultCta = DEFAULT_CTA_BY_MODE[posterMode];
+  const ctaInputValue = customCta ?? defaultCta;
+  const displayHeadline = ctaInputValue.trim() || defaultCta;
+  const filePrefix = isOnsiteMode
+    ? `${event.slug}-onsite-checkin`
+    : event.slug;
+
   useEffect(() => {
     let cancelled = false;
 
     Promise.all([
-      QRCode.toString(eventUrl, {
+      QRCode.toString(activeUrl, {
         type: "svg",
         errorCorrectionLevel: "H",
         margin: 4,
         color: { dark: "#0f172a", light: "#ffffff" },
       }),
-      QRCode.toDataURL(eventUrl, {
+      QRCode.toDataURL(activeUrl, {
         errorCorrectionLevel: "H",
         width: 2000,
         margin: 4,
@@ -74,12 +94,15 @@ export function EventQrPosterClient({
     return () => {
       cancelled = true;
     };
-  }, [eventUrl]);
+  }, [activeUrl]);
 
   const pdfDownloadUrl = useMemo(() => {
     const params = new URLSearchParams();
-    const trimmedCta = ctaHeadline.trim();
-    if (trimmedCta && trimmedCta !== DEFAULT_CTA) {
+    if (isOnsiteMode) {
+      params.set("mode", "checkin");
+    }
+    const trimmedCta = ctaInputValue.trim();
+    if (trimmedCta && trimmedCta !== defaultCta) {
       params.set("cta", trimmedCta);
     }
     if (!showSteps) {
@@ -87,13 +110,18 @@ export function EventQrPosterClient({
     }
     const qs = params.toString();
     return `/api/admin/events/${event.id}/qr-pdf${qs ? `?${qs}` : ""}`;
-  }, [ctaHeadline, event.id, showSteps]);
+  }, [ctaInputValue, defaultCta, event.id, isOnsiteMode, showSteps]);
+
+  function handleSelectMode(nextMode: EventQrPosterMode) {
+    setPosterMode(nextMode);
+    setCustomCta(null);
+  }
 
   function handleDownloadPng() {
     if (!qrPngDataUrl) return;
     const link = document.createElement("a");
     link.href = qrPngDataUrl;
-    link.download = `${event.slug}-qr-only.png`;
+    link.download = `${filePrefix}-qr-only.png`;
     link.click();
   }
 
@@ -103,23 +131,25 @@ export function EventQrPosterClient({
     const objectUrl = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = objectUrl;
-    link.download = `${event.slug}-qr-only.svg`;
+    link.download = `${filePrefix}-qr-only.svg`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
   }
 
   async function handleCopyUrl() {
     try {
-      await navigator.clipboard.writeText(eventUrl);
+      await navigator.clipboard.writeText(activeUrl);
       setCopied(true);
-      toast.success("Public registration URL copied.");
+      toast.success(
+        isOnsiteMode
+          ? "Onsite Register & Check-In URL copied."
+          : "Pre-Registration URL copied."
+      );
       setTimeout(() => setCopied(false), 1800);
     } catch {
       toast.error("Could not copy URL.");
     }
   }
-
-  const displayHeadline = ctaHeadline.trim() || DEFAULT_CTA;
 
   return (
     <div className="space-y-6">
@@ -136,23 +166,85 @@ export function EventQrPosterClient({
             <p className="mt-0.5 text-xs text-amber-800">
               {!event.is_published
                 ? "Guests scanning this QR code will see a 404 page until you publish the event in Events Manager."
-                : "Online registration is closed while status is Completed. Update status to Upcoming or Live if walk-in self-registration should stay open."}
+                : "Online registration and onsite check-in are closed while status is Completed. Update status to Upcoming or Live to keep check-in open."}
             </p>
           </div>
         </div>
       )}
 
       {/* Print & Export Toolbar (screen only) */}
-      <div className="no-print rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+      <div className="no-print space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+        {/* QR Mode Selector */}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <button
+            type="button"
+            onClick={() => handleSelectMode("register")}
+            className={`flex items-start gap-3 rounded-2xl border p-4 text-left transition ${
+              !isOnsiteMode
+                ? "border-indigo-950 bg-indigo-50/60 ring-1 ring-indigo-950"
+                : "border-slate-200 bg-slate-50/60 hover:bg-slate-50"
+            }`}
+          >
+            <div
+              className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                !isOnsiteMode
+                  ? "bg-indigo-950 text-white"
+                  : "bg-white text-slate-500 border border-slate-200"
+              }`}
+            >
+              <QrCode className="h-4 w-4" />
+            </div>
+            <div>
+              <p className="text-sm font-bold text-indigo-950">
+                Pre-Registration QR
+              </p>
+              <p className="mt-0.5 text-xs text-slate-500">
+                For flyers, WhatsApp &amp; promo before the event. Registers
+                guests and texts their ticket pass (not checked in yet).
+              </p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleSelectMode("onsite_checkin")}
+            className={`flex items-start gap-3 rounded-2xl border p-4 text-left transition ${
+              isOnsiteMode
+                ? "border-emerald-600 bg-emerald-50/60 ring-1 ring-emerald-600"
+                : "border-slate-200 bg-slate-50/60 hover:bg-slate-50"
+            }`}
+          >
+            <div
+              className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                isOnsiteMode
+                  ? "bg-emerald-600 text-white"
+                  : "bg-white text-slate-500 border border-slate-200"
+              }`}
+            >
+              <UserCheck className="h-4 w-4" />
+            </div>
+            <div>
+              <p className="text-sm font-bold text-indigo-950">
+                Onsite Register &amp; Check-In QR
+              </p>
+              <p className="mt-0.5 text-xs text-slate-500">
+                For venue doors &amp; check-in desks. Registers walk-ins AND
+                marks guests checked in immediately with a green gate pass.
+              </p>
+            </div>
+          </button>
+        </div>
+
+        <div className="flex flex-col gap-4 border-t border-slate-100 pt-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <h2 className="text-base font-bold text-indigo-950">
-              Printable Event Registration QR Poster
+              {isOnsiteMode
+                ? "Printable Onsite Register & Check-In Poster"
+                : "Printable Event Pre-Registration Poster"}
             </h2>
             <p className="mt-0.5 text-xs text-slate-500">
               Prints cleanly on A4 paper for gate signage, registration desks,
-              and standees, or export standalone vector/high-DPI QR files for
-              flyers.
+              and standees, or export standalone QR files for designers.
             </p>
           </div>
 
@@ -168,7 +260,7 @@ export function EventQrPosterClient({
 
             <a
               href={pdfDownloadUrl}
-              download={`${event.slug}-qr-poster.pdf`}
+              download={`${filePrefix}-qr-poster.pdf`}
               className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-emerald-500"
             >
               <Download className="h-4 w-4" />
@@ -211,7 +303,7 @@ export function EventQrPosterClient({
         </div>
 
         {/* Customization Controls */}
-        <div className="mt-4 grid gap-4 border-t border-slate-100 pt-4 sm:grid-cols-12 sm:items-end">
+        <div className="grid gap-4 border-t border-slate-100 pt-4 sm:grid-cols-12 sm:items-end">
           <div className="sm:col-span-8">
             <label
               htmlFor="qr-cta-headline"
@@ -223,9 +315,9 @@ export function EventQrPosterClient({
               id="qr-cta-headline"
               type="text"
               maxLength={90}
-              value={ctaHeadline}
-              onChange={(e) => setCtaHeadline(e.target.value)}
-              placeholder={DEFAULT_CTA}
+              value={ctaInputValue}
+              onChange={(e) => setCustomCta(e.target.value)}
+              placeholder={defaultCta}
               className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none"
             />
           </div>
@@ -252,7 +344,7 @@ export function EventQrPosterClient({
               subtitle="Digital Registration & Gate Check-In"
             />
             <span className="rounded-full bg-emerald-400 px-3.5 py-1.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-950">
-              Scan to Register
+              {isOnsiteMode ? "Onsite Check-In" : "Scan to Register"}
             </span>
           </div>
         </div>
@@ -260,7 +352,10 @@ export function EventQrPosterClient({
         {/* Body */}
         <div className="px-6 py-7 text-center sm:px-10 sm:py-8">
           <span className="inline-flex items-center rounded-full border border-indigo-200 bg-indigo-50 px-4 py-1 text-[11px] font-bold uppercase tracking-wider text-indigo-700">
-            {event.category} &bull; Event Pass Registration
+            {event.category} &bull;{" "}
+            {isOnsiteMode
+              ? "Onsite Register & Check-In"
+              : "Event Pass Registration"}
           </span>
 
           <h1 className="mt-4 text-2xl font-extrabold tracking-tight text-indigo-950 sm:text-3xl">
@@ -307,7 +402,7 @@ export function EventQrPosterClient({
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img
                   src={qrSvgDataUri}
-                  alt={`QR code for ${event.title} registration`}
+                  alt={`QR code for ${event.title}`}
                   className="h-full w-full object-contain"
                 />
               ) : (
@@ -327,7 +422,7 @@ export function EventQrPosterClient({
             <div className="mt-4 grid gap-3 sm:grid-cols-3">
               <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-3">
                 <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#3B5BFD]">
-                  1. Scan QR Code
+                  {isOnsiteMode ? "1. Scan at Entrance" : "1. Scan QR Code"}
                 </p>
                 <p className="mt-1 text-xs text-slate-600">
                   Open your phone camera
@@ -338,15 +433,19 @@ export function EventQrPosterClient({
                   2. Enter Details
                 </p>
                 <p className="mt-1 text-xs text-slate-600">
-                  Fill name &amp; phone number
+                  {isOnsiteMode
+                    ? "New guest or phone lookup"
+                    : "Fill name & phone number"}
                 </p>
               </div>
               <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-3">
                 <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#3B5BFD]">
-                  3. Show Pass
+                  {isOnsiteMode ? "3. Show Green Pass" : "3. Show Pass"}
                 </p>
                 <p className="mt-1 text-xs text-slate-600">
-                  Fast QR check-in at gate
+                  {isOnsiteMode
+                    ? "Show checked-in screen at gate"
+                    : "Fast QR check-in at gate"}
                 </p>
               </div>
             </div>
@@ -355,7 +454,7 @@ export function EventQrPosterClient({
           {/* Direct Link */}
           <div className="mt-5 rounded-xl border border-slate-200 bg-slate-100 px-4 py-2.5">
             <p className="break-all font-mono text-xs font-bold text-indigo-950 sm:text-sm">
-              {eventUrl}
+              {activeUrl}
             </p>
           </div>
         </div>

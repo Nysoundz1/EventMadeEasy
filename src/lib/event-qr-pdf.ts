@@ -2,6 +2,8 @@ import QRCode from "qrcode";
 import { formatEventDateRange } from "@/lib/utils";
 import type { EventRecord } from "@/types/database";
 
+export type EventQrPosterMode = "register" | "onsite_checkin";
+
 export interface EventQrPosterOptions {
   event: Pick<
     EventRecord,
@@ -10,6 +12,7 @@ export interface EventQrPosterOptions {
   eventUrl: string;
   supportPhone: string;
   supportEmail: string;
+  posterMode?: EventQrPosterMode;
   ctaHeadline?: string;
   showSteps?: boolean;
 }
@@ -153,10 +156,13 @@ export function buildEventQrPosterPdfBuffer(
   options: EventQrPosterOptions
 ): Buffer {
   const { event, eventUrl, supportPhone, supportEmail } = options;
+  const posterMode: EventQrPosterMode = options.posterMode ?? "register";
+  const isCheckInMode = posterMode === "onsite_checkin";
+  const defaultCta = isCheckInMode
+    ? "Scan at Entrance to Register & Check In"
+    : "Scan to Register & Get Your Check-In Pass";
   const ctaHeadline =
-    normalizeAscii(
-      options.ctaHeadline || "Scan to Register & Get Your Check-In Pass"
-    ) || "Scan to Register & Get Your Check-In Pass";
+    normalizeAscii(options.ctaHeadline || defaultCta) || defaultCta;
   const showSteps = options.showSteps ?? true;
 
   const qrData = QRCode.create(eventUrl, { errorCorrectionLevel: "H" });
@@ -273,7 +279,7 @@ export function buildEventQrPosterPdfBuffer(
     "0.576 0.773 0.992"
   );
 
-  const headerBadgeText = "SCAN TO REGISTER";
+  const headerBadgeText = isCheckInMode ? "ONSITE CHECK-IN" : "SCAN TO REGISTER";
   const hbW = measureText(headerBadgeText, 8.5, true) + 22;
   const hbX = A4_W - MARGIN - hbW;
   const hbY = A4_H - 58;
@@ -288,7 +294,9 @@ export function buildEventQrPosterPdfBuffer(
   );
 
   // 2. Category Pill + Dynamic Event Title
-  const catLabel = `${event.category.toUpperCase()}  |  EVENT PASS REGISTRATION`;
+  const catLabel = isCheckInMode
+    ? `${event.category.toUpperCase()}  |  ONSITE REGISTER & CHECK-IN`
+    : `${event.category.toUpperCase()}  |  EVENT PASS REGISTRATION`;
   const catW = measureText(catLabel, 8.5, true) + 28;
   fillRounded(centerX - catW / 2, 706, catW, 22, 11, "0.933 0.949 1.000");
   strokeRounded(
@@ -423,11 +431,17 @@ export function buildEventQrPosterPdfBuffer(
   );
 
   if (showSteps) {
-    const steps = [
-      { num: "1. SCAN QR CODE", desc: "Open your phone camera" },
-      { num: "2. ENTER DETAILS", desc: "Fill name & phone number" },
-      { num: "3. SHOW PASS", desc: "Fast QR check-in at gate" },
-    ];
+    const steps = isCheckInMode
+      ? [
+          { num: "1. SCAN AT ENTRANCE", desc: "Open your phone camera" },
+          { num: "2. ENTER DETAILS", desc: "New guest or phone lookup" },
+          { num: "3. SHOW GREEN PASS", desc: "Show checked-in screen at gate" },
+        ]
+      : [
+          { num: "1. SCAN QR CODE", desc: "Open your phone camera" },
+          { num: "2. ENTER DETAILS", desc: "Fill name & phone number" },
+          { num: "3. SHOW PASS", desc: "Fast QR check-in at gate" },
+        ];
     const stepGap = 12;
     const stepW = (CONTENT_W - stepGap * 2) / 3;
     const stepY = 120;

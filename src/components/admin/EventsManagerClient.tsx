@@ -20,6 +20,7 @@ import {
   Tablet,
   Trash2,
   Upload,
+  UserCheck,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -494,6 +495,14 @@ export function EventsManagerClient({
                     >
                       <QrCode className="h-3.5 w-3.5 text-indigo-600" />
                       Print QR Poster
+                    </Link>
+
+                    <Link
+                      href={`/admin/events/${event.id}/qr?mode=checkin`}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
+                    >
+                      <UserCheck className="h-3.5 w-3.5 text-emerald-600" />
+                      Onsite Check-In QR
                     </Link>
 
                     {isStaffOrAdmin && (
