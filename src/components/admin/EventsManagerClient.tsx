@@ -15,6 +15,7 @@ import {
   MapPin,
   MessageSquareHeart,
   Plus,
+  QrCode,
   Search,
   Tablet,
   Trash2,
@@ -485,6 +486,14 @@ export function EventsManagerClient({
                     >
                       <BarChart3 className="h-3.5 w-3.5 text-emerald-600" />
                       Event Report
+                    </Link>
+
+                    <Link
+                      href={`/admin/events/${event.id}/qr`}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                    >
+                      <QrCode className="h-3.5 w-3.5 text-indigo-600" />
+                      Print QR Poster
                     </Link>
 
                     {isStaffOrAdmin && (

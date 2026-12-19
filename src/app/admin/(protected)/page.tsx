@@ -8,6 +8,7 @@ import {
   MessageSquareHeart,
   MessageSquareText,
   Plus,
+  QrCode,
   Tablet,
   TrendingUp,
   Users,
@@ -315,6 +316,13 @@ export default async function AdminOverviewPage({
                     >
                       <BarChart3 className="h-3.5 w-3.5" />
                       Report
+                    </Link>
+                    <Link
+                      href={`/admin/events/${event.id}/qr`}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                    >
+                      <QrCode className="h-3.5 w-3.5 text-indigo-600" />
+                      Print QR
                     </Link>
                     {isStaffOrAdmin && (
                       <Link

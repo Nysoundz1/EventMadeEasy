@@ -8,6 +8,7 @@ import {
   Database,
   ExternalLink,
   MessageSquareHeart,
+  QrCode,
   Tablet,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -38,6 +39,12 @@ export function EventSubNav({
       label: "Event Report",
       href: `/admin/events/${eventId}/report`,
       icon: BarChart3,
+      show: true,
+    },
+    {
+      label: "Print QR Poster",
+      href: `/admin/events/${eventId}/qr`,
+      icon: QrCode,
       show: true,
     },
     {
