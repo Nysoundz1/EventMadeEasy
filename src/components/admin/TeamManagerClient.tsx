@@ -393,7 +393,7 @@ export function TeamManagerClient({
                 >
                   {ROLES.map((r) => (
                     <option key={r.value} value={r.value}>
-                      {r.label} — {r.hint}
+                      {r.label}: {r.hint}
                     </option>
                   ))}
                 </select>

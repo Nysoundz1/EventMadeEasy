@@ -17,10 +17,10 @@ export async function generateMetadata({
   const { slug } = await params;
   const { event } = await getPublicEventBySlug(slug);
   if (!event) {
-    return { title: "Onsite Check-In — EventsMadeEasy" };
+    return { title: "Onsite Check-In" };
   }
   return {
-    title: `Onsite Check-In — ${event.title}`,
+    title: `Onsite Check-In: ${event.title}`,
     description: `Register and check in onsite for ${event.title} at ${event.venue}.`,
   };
 }

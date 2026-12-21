@@ -198,7 +198,7 @@ export function BookingsManagerClient({
 
                     <h2 className="text-lg font-bold text-indigo-950">
                       {b.client_name}
-                      {b.organization ? ` — ${b.organization}` : ""}
+                      {b.organization ? ` (${b.organization})` : ""}
                     </h2>
 
                     <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-600">
@@ -257,7 +257,7 @@ export function BookingsManagerClient({
 
                     <a
                       href={`mailto:${b.email}?subject=${encodeURIComponent(
-                        `EventsMadeEasy Quote — ${b.reference_code}`
+                        `EventsMadeEasy Quote (${b.reference_code})`
                       )}&body=${encodeURIComponent(emailBody)}`}
                       className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                     >

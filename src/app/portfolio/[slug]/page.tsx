@@ -10,7 +10,6 @@ import {
   ExternalLink,
   Images,
   MapPin,
-  Sparkles,
   Video,
 } from "lucide-react";
 import { EventBannerArtwork } from "@/components/EventBannerArtwork";
@@ -36,7 +35,7 @@ export async function generateMetadata({
     title: item.title,
     description:
       item.summary ||
-      `${item.title} — delivered by EventsMadeEasy${item.venue ? ` at ${item.venue}` : ""}.`,
+      `${item.title} delivered by EventsMadeEasy${item.venue ? ` at ${item.venue}` : ""}.`,
   };
 }
 
@@ -135,7 +134,7 @@ export default async function PortfolioDetailPage({
 
                       {formattedDate && (
                         <div className="flex items-start gap-2.5">
-                          <Calendar className="mt-0.5 h-4 w-4 shrink-0 text-sky-600" />
+                          <Calendar className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600" />
                           <div>
                             <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                               Date
@@ -162,7 +161,7 @@ export default async function PortfolioDetailPage({
                               key={highlight}
                               className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-900"
                             >
-                              <Sparkles className="h-3.5 w-3.5 text-emerald-600" />
+                              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
                               {highlight}
                             </span>
                           ))}
@@ -214,7 +213,7 @@ export default async function PortfolioDetailPage({
                           href={video.href}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2568A8] hover:text-indigo-950"
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#3B5BFD] hover:text-indigo-950"
                         >
                           Open Video Link
                           <ExternalLink className="h-3.5 w-3.5" />
@@ -275,7 +274,7 @@ export default async function PortfolioDetailPage({
                 )}
 
               <div className="rounded-2xl bg-indigo-950 p-6 text-white">
-                <p className="text-xs font-semibold uppercase tracking-wider text-sky-300">
+                <p className="text-xs font-semibold uppercase tracking-wider text-emerald-300">
                   Deploy for Your Next Event
                 </p>
                 <h2 className="mt-2 text-xl font-bold tracking-tight">

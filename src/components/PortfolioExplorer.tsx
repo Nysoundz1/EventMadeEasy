@@ -118,7 +118,7 @@ export function PortfolioExplorer({
                 className={cn(
                   "rounded-full px-3 py-1 text-xs font-medium transition",
                   selectedCategory === category
-                    ? "bg-[#2568A8] text-white"
+                    ? "bg-indigo-950 text-white"
                     : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                 )}
               >

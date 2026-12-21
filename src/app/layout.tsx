@@ -5,9 +5,9 @@ import "./globals.css";
 
 const siteUrl = getSiteUrl();
 const defaultTitle =
-  "EventsMadeEasy | Smart Event Hosting & Onsite Attendance Platform";
+  "EventsMadeEasy | Event Check-In, Tablet Kiosks & SMS Platform";
 const defaultDescription =
-  "Smart onsite registration, instant SMS notifications, mounted tablet kiosks, live participant databases, executive event reports, and post-event thank-you messaging.";
+  "Onsite guest registration, mounted tablet check-in kiosks, printable QR gate posters, instant SMS confirmations, and attendance reporting.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),

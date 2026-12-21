@@ -320,7 +320,7 @@ export function KioskShell({
           name: lookupName.trim(),
           phone: lookupPhone.trim(),
         });
-        toast.info("Multiple matches found — enter phone number to check in.");
+        toast.info("Multiple matches found. Enter phone number to check in.");
         return;
       }
 

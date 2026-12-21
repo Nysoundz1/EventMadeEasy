@@ -212,7 +212,7 @@ export function PolicyDocumentView({
                   </a>
                   <a
                     href={`mailto:${contact.email}?subject=${encodeURIComponent(
-                      `EventsMadeEasy — ${doc.title} Inquiry`
+                      `EventsMadeEasy: ${doc.title} Inquiry`
                     )}`}
                     className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-white/15"
                   >

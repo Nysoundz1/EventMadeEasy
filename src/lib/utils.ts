@@ -119,44 +119,44 @@ export function getCategoryTheme(category: EventCategory | string): {
   switch (category) {
     case "Conference":
       return {
-        gradient: "from-indigo-950 via-indigo-800 to-slate-900",
+        gradient: "bg-indigo-950",
         badge: "bg-indigo-50 text-indigo-700 border-indigo-200",
         accent: "text-indigo-600",
       };
     case "Corporate":
       return {
-        gradient: "from-slate-900 via-indigo-900 to-emerald-900",
+        gradient: "bg-slate-900",
         badge: "bg-slate-100 text-slate-800 border-slate-200",
         accent: "text-slate-700",
       };
     case "Congregational":
       return {
-        gradient: "from-indigo-900 via-purple-900 to-amber-800",
+        gradient: "bg-indigo-950",
         badge: "bg-amber-50 text-amber-800 border-amber-200",
         accent: "text-amber-700",
       };
     case "Workshop":
       return {
-        gradient: "from-emerald-950 via-teal-800 to-slate-900",
+        gradient: "bg-emerald-950",
         badge: "bg-emerald-50 text-emerald-800 border-emerald-200",
         accent: "text-emerald-700",
       };
     case "Digital Solutions":
       return {
-        gradient: "from-sky-950 via-blue-900 to-indigo-950",
-        badge: "bg-sky-50 text-sky-800 border-sky-200",
-        accent: "text-sky-700",
+        gradient: "bg-blue-950",
+        badge: "bg-blue-50 text-blue-800 border-blue-200",
+        accent: "text-blue-700",
       };
     case "Hardware & Kiosks":
       return {
-        gradient: "from-slate-950 via-blue-950 to-cyan-900",
-        badge: "bg-cyan-50 text-cyan-800 border-cyan-200",
-        accent: "text-cyan-700",
+        gradient: "bg-slate-950",
+        badge: "bg-slate-100 text-slate-800 border-slate-200",
+        accent: "text-slate-700",
       };
     case "Social":
     default:
       return {
-        gradient: "from-indigo-900 via-rose-900 to-amber-900",
+        gradient: "bg-slate-900",
         badge: "bg-rose-50 text-rose-700 border-rose-200",
         accent: "text-rose-700",
       };

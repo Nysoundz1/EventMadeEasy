@@ -31,7 +31,7 @@ function getBalanceTone(balance: SmsBalanceInfo) {
     return {
       text: "text-amber-700",
       badgeClass: "bg-amber-50 text-amber-800",
-      badgeText: "Low credits — top up soon",
+      badgeText: "Low credits, top up soon",
     };
   }
   return {

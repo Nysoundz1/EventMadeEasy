@@ -1,9 +1,9 @@
 import {
   Building2,
+  CalendarDays,
   Church,
   Compass,
   Mic2,
-  Sparkles,
 } from "lucide-react";
 import { cn, getCategoryTheme } from "@/lib/utils";
 import type { EventCategory } from "@/types/database";
@@ -30,7 +30,7 @@ export function EventBannerArtwork({
           ? Mic2
           : category === "Workshop"
             ? Compass
-            : Sparkles;
+            : CalendarDays;
 
   if (bannerUrl) {
     if (fit === "contain-backdrop") {
@@ -86,21 +86,14 @@ export function EventBannerArtwork({
   return (
     <div
       className={cn(
-        "relative flex items-end overflow-hidden bg-gradient-to-br p-5",
+        "relative flex items-end overflow-hidden p-5",
         theme.gradient,
         className
       )}
     >
-      <div
-        className="pointer-events-none absolute inset-0 opacity-20"
-        style={{
-          backgroundImage:
-            "radial-gradient(circle at 20% 20%, rgba(255,255,255,0.4) 1px, transparent 1px)",
-          backgroundSize: "22px 22px",
-        }}
-      />
-      <Icon className="pointer-events-none absolute top-4 right-4 h-16 w-16 text-white/15" />
-      <div className="relative z-10 flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-white backdrop-blur-sm">
+      <div className="pointer-events-none absolute top-0 right-0 h-full w-1.5 bg-[#3B5BFD]/60" />
+      <Icon className="pointer-events-none absolute top-4 right-5 h-14 w-14 text-white/10" />
+      <div className="relative z-10 flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-white">
         <Icon className="h-3.5 w-3.5 text-emerald-300" />
         <span>{category}</span>
       </div>

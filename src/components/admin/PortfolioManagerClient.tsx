@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import {
   Building2,
   Calendar,
+  Check,
   Edit3,
   ExternalLink,
   Eye,
@@ -15,7 +16,6 @@ import {
   MapPin,
   Plus,
   Search,
-  Sparkles,
   Star,
   Trash2,
   Upload,
@@ -545,7 +545,7 @@ export function PortfolioManagerClient({
       <div className="rounded-2xl border border-indigo-200/80 bg-indigo-50/70 px-4 py-3 text-xs text-indigo-950">
         <span className="font-semibold">Tip:</span> Any starter placeholder
         cards below can be edited directly with your real event photos, client
-        names, metrics, and highlight links—or click{" "}
+        names, metrics, and highlight links, or click{" "}
         <span className="font-semibold">Post Portfolio / Event</span> to add
         new entries. Only <span className="font-semibold">Admin</span> users can
         manage this section.
@@ -1278,7 +1278,7 @@ export function PortfolioManagerClient({
                         key={hl}
                         className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800"
                       >
-                        <Sparkles className="h-3 w-3" />
+                        <Check className="h-3 w-3" />
                         {hl}
                         <button
                           type="button"

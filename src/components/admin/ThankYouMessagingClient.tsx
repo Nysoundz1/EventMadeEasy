@@ -8,7 +8,6 @@ import {
   MessageSquareHeart,
   Send,
   Smartphone,
-  Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
 import { SmsBalanceCard } from "@/components/admin/SmsBalanceCard";
@@ -405,7 +404,7 @@ export function ThankYouMessagingClient({
 
             <form onSubmit={handleSendTest} className="mt-5 space-y-3 border-t border-slate-100 pt-5">
               <label className="flex items-center gap-1.5 text-xs font-bold text-indigo-950">
-                <Sparkles className="h-3.5 w-3.5 text-amber-500" />
+                <Send className="h-3.5 w-3.5 text-indigo-600" />
                 Send Single Test SMS Before Blasting
               </label>
               <div className="flex gap-2">

@@ -230,7 +230,7 @@ export function getPolicyDocuments(): Record<PolicyDocSlug, PolicyDocument> {
           "Limited, strictly necessary sub-processors that power hosting, database storage, and SMS.",
         clauses: [
           "Event participant records are visible only to authorized administrators, assigned event organizers, and authenticated gate staff working on that specific event.",
-          "We rely on enterprise infrastructure providers solely as technical processors—specifically cloud web hosting (Vercel), managed Postgres authentication and storage (Supabase), and licensed SMS delivery gateways (such as Arkesel).",
+          "We rely on enterprise infrastructure providers solely as technical processors, specifically cloud web hosting (Vercel), managed Postgres authentication and storage (Supabase), and licensed SMS delivery gateways (such as Arkesel).",
           "We do not sell, broker, or disclose attendee or client lists for third-party advertising.",
         ],
       },
