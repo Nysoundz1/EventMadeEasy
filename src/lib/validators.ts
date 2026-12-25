@@ -187,6 +187,31 @@ export const testSmsSchema = z.object({
   message: z.string().trim().min(5, "Test message is too short.").max(480),
 });
 
+export const broadcastSmsSchema = z.discriminatedUnion("targetType", [
+  z.object({
+    targetType: z.literal("event"),
+    eventId: z.union([z.literal("all"), z.string().uuid("Invalid event ID.")]),
+    audience: z.enum(["all", "checked_in", "not_checked_in"]),
+    message: z
+      .string()
+      .trim()
+      .min(5, "Message must be at least 5 characters.")
+      .max(480, "Message cannot exceed 480 characters."),
+  }),
+  z.object({
+    targetType: z.literal("custom"),
+    recipients: z
+      .array(z.string().trim().min(1))
+      .min(1, "Enter at least one phone number.")
+      .max(1000, "Maximum 1,000 numbers per quick custom blast."),
+    message: z
+      .string()
+      .trim()
+      .min(5, "Message must be at least 5 characters.")
+      .max(480, "Message cannot exceed 480 characters."),
+  }),
+]);
+
 export const bootstrapAdminSchema = z.object({
   fullName: z.string().trim().min(2, "Full name is required.").max(120),
   email: z.string().trim().email("Enter a valid email address."),

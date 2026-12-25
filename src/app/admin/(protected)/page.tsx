@@ -15,9 +15,11 @@ import {
   Users,
 } from "lucide-react";
 import { redirect } from "next/navigation";
+import { QuickBroadcastSmsCard } from "@/components/admin/QuickBroadcastSmsCard";
 import { SmsBalanceCard } from "@/components/admin/SmsBalanceCard";
 import { getAdminEventsList } from "@/lib/admin-events";
 import { getCurrentUserProfile } from "@/lib/auth";
+import { getSmsSenderId } from "@/lib/sms";
 import { getAdminSmsBalance } from "@/lib/sms-balance";
 import { createClient } from "@/lib/supabase/server";
 import { formatEventDateRange } from "@/lib/utils";
@@ -46,10 +48,14 @@ export default async function AdminOverviewPage({
     eventIds.length > 0
       ? supabase
           .from("participants")
-          .select("event_id, checked_in")
+          .select("event_id, checked_in, phone")
           .in("event_id", eventIds)
       : Promise.resolve({
-          data: [] as Array<{ event_id: string; checked_in: boolean }>,
+          data: [] as Array<{
+            event_id: string;
+            checked_in: boolean;
+            phone: string;
+          }>,
         }),
     isAdmin ? getAdminSmsBalance() : Promise.resolve(null),
   ]);
@@ -92,6 +98,10 @@ export default async function AdminOverviewPage({
     string,
     { registered: number; checkedIn: number }
   >();
+  const uniqueAllPhones = new Set<string>();
+  const uniqueCheckedInPhones = new Set<string>();
+  const uniqueNotCheckedInPhones = new Set<string>();
+
   for (const row of participantStats || []) {
     const cur = eventCountMap.get(row.event_id) || {
       registered: 0,
@@ -100,7 +110,40 @@ export default async function AdminOverviewPage({
     cur.registered += 1;
     if (row.checked_in) cur.checkedIn += 1;
     eventCountMap.set(row.event_id, cur);
+
+    const cleanPhone = row.phone?.trim();
+    if (cleanPhone) {
+      uniqueAllPhones.add(cleanPhone);
+      if (row.checked_in) {
+        uniqueCheckedInPhones.add(cleanPhone);
+      } else {
+        uniqueNotCheckedInPhones.add(cleanPhone);
+      }
+    }
   }
+
+  const broadcastEvents = events.map((ev) => {
+    const stats = eventCountMap.get(ev.id) || {
+      registered: 0,
+      checkedIn: 0,
+    };
+    return {
+      id: ev.id,
+      title: ev.title,
+      status: ev.status,
+      registeredCount: stats.registered,
+      checkedInCount: stats.checkedIn,
+      notCheckedInCount: Math.max(0, stats.registered - stats.checkedIn),
+    };
+  });
+
+  const allEventsUniqueCounts = {
+    all: uniqueAllPhones.size,
+    checkedIn: uniqueCheckedInPhones.size,
+    notCheckedIn: uniqueNotCheckedInPhones.size,
+  };
+
+  const smsSenderId = getSmsSenderId();
 
   return (
     <div className="space-y-8">
@@ -218,7 +261,7 @@ export default async function AdminOverviewPage({
               {totalSmsSent.toLocaleString()}
             </p>
             <p className="mt-1 text-xs text-slate-500">
-              Welcome, Reg &amp; Thank You
+              Welcome, Reg, Thank You &amp; Broadcasts
             </p>
           </div>
         )}
@@ -227,6 +270,16 @@ export default async function AdminOverviewPage({
           <SmsBalanceCard initialBalance={smsBalance} variant="kpi" />
         )}
       </div>
+
+      {/* Quick Broadcast SMS Blast (Admin & Staff) */}
+      {isStaffOrAdmin && (
+        <QuickBroadcastSmsCard
+          events={broadcastEvents}
+          allEventsCounts={allEventsUniqueCounts}
+          senderId={smsSenderId}
+          smsBalance={smsBalance}
+        />
+      )}
 
       {/* Events Quick Control Table */}
       <section className="rounded-2xl border border-slate-200 bg-white shadow-xs">
